@@ -432,3 +432,21 @@ Os seis erros nas linhas 209–230 vieram da ordem das obrigações geradas pela
 ### 10.8. Ponte quadrática completa validada (09/12/2026)
 
 A [execução 48295653099](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48295653099), relativa ao reparo 83d607c, concluiu com sucesso os jobs laboratory e lean-candidate. Os logs confirmam as seis declarações da etapa IIIb, incluindo `coefficient_weighted_square_le`, `coefficient_square_moment_bound` e `coefficient_seminorm_bound_two`, exclusivamente com `propext`, `Classical.choice` e `Quot.sound`. Nenhum `sorryAx` aparece nessas declarações. A perda de duas derivadas na seminorma Fourier da função periódica efetiva está formalmente validada. Restam a propagação aos jatos mistos, o teorema completo de inversão direcional com n+3, a integração e o Comparator. O código original permanece preservado.
+
+
+### 10.9. Etapa IIIc: inversão direcional com três derivadas (09/12/2026)
+
+O [commit bb7c4df](https://github.com/alvaro-alencar/NavierStokesAndEuler/commit/bb7c4dffcda742e72487c2dd7b49f1540c2b0887) acrescenta a namespace `ProofAudit.ThreeDerivativeJets` ao arquivo [ThreeDerivativeInverse.lean](ThreeDerivativeInverse.lean). O candidato completo reutiliza a indução de jatos já certificada na Etapa II, mas substitui a base pelo lema `coefficient_seminorm_bound_two`, validado na execução 48295653099. São cinco novos teoremas e uma constante recursiva, com quatro inspeções de axiomas das declarações principais.
+
+**Enunciado candidato:** para cada direção d da biblioteca original, cada espaço real de parâmetros P de dimensão finita e cada n natural, existe K ≥ 0, independente de f, S e C, tal que
+
+~~~lean
+theorem inverse_finiteJets_three (d : Direction) (n : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Source P) (S : Set P) (C : ℝ),
+      ContDiff ℝ ∞ f → Periodic f → 0 ≤ C →
+      JetBound f S (n + 3) C → JetBound (inverse d f) S n (K * C)
+~~~
+
+A estimativa genérica agora requer n+l+2 derivadas para multiplicadores limitados por B*w^l. No caso base, o controle da norma da série usa a seminorma quadrática já certificada, com constante 2*3^(l+2)*sqrt(sum w^(-4)). No passo indutivo, derivar um parâmetro consome uma derivada da fonte; derivar uma coordenada do toro aumenta l em um. A identidade (n+1)+l+2 = n+(l+1)+2 mantém a mesma contabilidade. A constante recursiva permanece não negativa, agora explicitamente pela não negatividade da raiz quadrada no caso base. Somar as constantes dos jatos de ordem j≤n dá uma constante uniforme para JetBound. Como a inversa direcional tem crescimento de ordem l=1, obtemos n+3. Mantêm-se o operador original, a classe de funções suaves, a periodicidade e o conjunto arbitrário de parâmetros. Para a solução de Nφ=F, a condição de média zero continua necessária; não é exigida para a estimativa de norma do multiplicador que zera a frequência zero.
+
+**Estado:** candidato completo enviado, ainda não certificado. Não há alegação de otimalidade nem de novidade na literatura. A biblioteca original, a versão de quatro derivadas e o desafio Comparator continuam intactos. [Execução 48302692128](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48302692128).
