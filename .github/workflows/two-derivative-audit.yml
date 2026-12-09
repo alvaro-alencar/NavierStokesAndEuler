@@ -6,6 +6,7 @@ on:
       - 'audit/TwoDerivativeInverse.lean'
       - 'audit/SeparatedReciprocalSum.lean'
       - 'audit/TwoDerivativeBall.lean'
+      - 'audit/TwoDerivativeJets.lean'
       - '.github/workflows/two-derivative-audit.yml'
   workflow_dispatch:
 permissions:
@@ -24,7 +25,7 @@ jobs:
         with:
           auto-config: 'false'
           build: 'true'
-          build-args: '+NavierStokes.QuadraticFourierData'
+          build-args: '+NavierStokes.SmoothFamilyTorusInverse'
           test: 'false'
           lint: 'false'
           use-mathlib-cache: 'true'
@@ -35,7 +36,8 @@ jobs:
           mkdir -p .lake/build/lib/lean/audit
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/audit/TwoDerivativeInverse.olean audit/TwoDerivativeInverse.lean | tee two-derivative.log
           lake env lean -DwarningAsError=true -o .lake/build/lib/lean/audit/SeparatedReciprocalSum.olean audit/SeparatedReciprocalSum.lean | tee -a two-derivative.log
-          lake env lean -DwarningAsError=true audit/TwoDerivativeBall.lean | tee -a two-derivative.log
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/audit/TwoDerivativeBall.olean audit/TwoDerivativeBall.lean | tee -a two-derivative.log
+          lake env lean -DwarningAsError=true audit/TwoDerivativeJets.lean | tee -a two-derivative.log
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -50,6 +52,10 @@ jobs:
                           ['ball_reciprocal_sq_bound', 'shell_weighted_sq_bound',
                            'dyadic_weighted_sq_bound', 'finite_weighted_sq_bound',
                            'finite_multiplier_square_bound', 'inverse_coefficient_seminorm_two'])
+          expected.update('ProofAudit.TwoDerivativeJets.' + n for n in
+                          ['squareBound_mul_freq', 'coefficient_product_zero_bound', 'slice_square_moment',
+                           'jointSquareConstant_nonneg', 'norm_jet_applyMultiplier_le_square',
+                           'applyMultiplier_finiteJets_square', 'inverse_finiteJets_two'])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           seen.update({name: set() for name in re.findall(r"'([^']+)' does not depend on any axioms", log)})
