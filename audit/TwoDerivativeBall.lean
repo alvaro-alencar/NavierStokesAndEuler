@@ -164,7 +164,7 @@ theorem finite_multiplier_square_bound (d : Direction) (s : Finset Frequency) :
       simp [multiplier, Complex.norm_real, Real.norm_eq_abs,
         abs_inv, one_div, mul_inv_rev, mul_comm]
     rw [hm, mul_pow, mul_pow, sq_abs, one_div]
-    simp only [← inv_pow, ← pow_mul]
+    simp only [inv_pow, ← pow_mul]
     ring
   rw [hs]
   simp_rw [he]
