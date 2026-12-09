@@ -4,6 +4,7 @@ on:
     branches: [research/proof-audit]
     paths:
       - 'audit/TwoDerivativeInverse.lean'
+      - 'audit/SeparatedReciprocalSum.lean'
       - '.github/workflows/two-derivative-audit.yml'
   workflow_dispatch:
 permissions:
@@ -31,6 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           lake env lean -DwarningAsError=true audit/TwoDerivativeInverse.lean | tee two-derivative.log
+          lake env lean -DwarningAsError=true audit/SeparatedReciprocalSum.lean | tee -a two-derivative.log
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -38,6 +40,9 @@ jobs:
           names = ['symbol_sub', 'weight_sub_le', 'reciprocal_symbol_difference_le',
                    'coefficient_multiplier_seminorm_le_of_square_bounds']
           expected = {'ProofAudit.TwoDerivativeInverse.' + n for n in names}
+          expected.update('ProofAudit.SeparatedReciprocalSum.' + n for n in
+                          ['summable_shifted_inv_sq', 'positive_separated_sum_bound',
+                           'signed_separated_sum_bound', 'scaled_separated_sum_bound'])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           seen.update({name: set() for name in re.findall(r"'([^']+)' does not depend on any axioms", log)})
