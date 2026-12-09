@@ -324,3 +324,69 @@ O [commit de reparo 5db841f](https://github.com/alvaro-alencar/NavierStokesAndEu
 **Critério de aceitação:** código de saída zero, nenhum `sorryAx`, e somente os três axiomas permitidos nas declarações-alvo. Depois, comparar os chamadores e executar a verificação integral antes de propor integração ao projeto original.
 
 **Escopo científico:** a estimativa com quatro derivadas já aparece no Lema 8.6 do artigo. Nossa meta é alinhar e fortalecer a formalização, não reivindicar a descoberta inédita dessa desigualdade ou a resolução independente do problema do milênio.
+
+
+### 9.3. Etapa II validada
+
+A [execução 48285052058](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48285052058), referente ao reparo 5db841f, concluiu os jobs laboratory e lean-candidate com sucesso. A inspeção dos logs confirmou a aceitação de inverse_finiteJets_four com os três axiomas autorizados: propext, Classical.choice e Quot.sound. A estimativa de quatro derivadas está validada isoladamente; a integração com os chamadores e o Comparator integral continuam pendentes. O registro anterior da falha é mantido como histórico.
+
+## 10. Etapa III: três derivadas por controle quadrático
+
+**Estado:** argumento analítico; três lemas candidatos em [ThreeDerivativeInverse.lean](ThreeDerivativeInverse.lean), ainda sujeitos à primeira compilação. O operador e os enunciados originais são preservados. A melhoria não constitui uma nova solução de Navier–Stokes, e sua novidade na literatura de pequenos divisores não foi estabelecida.
+
+### 10.1. Por que mudar a estratégia?
+
+A estimativa pontual anterior majorava cada frequência separadamente. Com uma derivada a menos, ela deixaria a série de peso $w^{-2}$ na malha bidimensional, que diverge. A informação desperdiçada é que os coeficientes das derivadas provêm da mesma função e seus quadrados têm soma controlada por Parseval.
+
+Seja $w(k)=1+|k_1|+|k_2|$ e $a(k)=\widehat F(k)$. Para $p\ge0$, Cauchy–Schwarz fornece, primeiro em qualquer conjunto finito $S$,
+
+$$
+\sum_{k\in S}w(k)^p|a(k)|
+\le
+\left(\sum_{k\in S}w(k)^{2(p+2)}|a(k)|^2\right)^{1/2}
+\left(\sum_{k\in S} w(k)^{-4}\right)^{1/2}.
+$$
+
+O segundo fator é uniformemente limitado pela série convergente já demonstrada na biblioteca original. Portanto, basta controlar o primeiro fator por um orçamento de $p+2$ derivadas, em vez de $p+3$.
+
+### 10.2. Fechando a estimativa quadrática no papel
+
+Para $q=p+2$, a desigualdade $w(k)\le3\max(1,|k_1|,|k_2|)$ dá
+
+$$
+w(k)^{2q}\le 3^{2q}\left(1+|k_1|^{2q}+|k_2|^{2q}\right).
+$$
+
+Pela identidade de Fourier da derivada $\widehat{\partial_i^qF}(k)=(2\pi i k_i)^q\widehat F(k)$ e Parseval (medida de Haar normalizada),
+
+$$
+\sum_k w(k)^{2q}|\widehat F(k)|^2
+\le 3^{2q}\left(\|F\|_2^2+(2\pi)^{-2q}
+\big(\|\partial_1^q F\|_2^2+\|\partial_2^q F\|_2^2\big)\right).
+$$
+
+Cada norma $L^2$ é limitada pela correspondente norma uniforme, pois o toro tem medida um. Se essas três normas uniformes são no máximo $C$, o fator quadrático é limitado por $3^q\sqrt{1+2(2\pi)^{-2q}}\, C$.
+
+A condição diofantina (6.7) do artigo limita o multiplicador da inversão direcional por $O(w)$. Para controlar $m$ derivadas da saída, usamos $p=m+1$ na desigualdade acima. Logo $q=m+3$ e, para fontes suaves de média zero,
+
+$$
+\|N^{-1}F\|_{C^m}\le C_m\|F\|_{C^{m+3}}.
+$$
+
+Trata-se da mesma inversa do Lema 8.6 (Eq. 8.19), não de uma aproximação numérica. Para famílias paramétricas, cada derivada paramétrica comuta com o multiplicador fixo, enquanto cada derivada no toro eleva sua ordem em um. A meta é reaproveitar a indução de jatos da Etapa II, agora com orçamento $n+l+2$, em que $l$ é a ordem do multiplicador. Para $l=1$, resulta $n+3$.
+
+### 10.3. Marcos formais e critérios de aceitação
+
+| Marco | Estado |
+|---|---|
+| Cauchy–Schwarz ponderada para somas finitas | Candidato Lean escrito |
+| Parseval para os coeficientes efetivos do toro | Candidato Lean escrito |
+| Bessel: soma finita dos quadrados limitada pela norma uniforme | Candidato Lean escrito |
+| Transporte de funções periódicas do plano ao toro e controle dos coeficientes das derivadas | Pendente |
+| Estimativa de jatos mistos com $n+l+2$ | Pendente |
+| Inversa direcional com $n+3$, sem hipóteses adicionais | Pendente |
+| Integração e Comparator | Pendentes |
+
+A primeira compilação desta etapa deve testar separadamente os três lemas auxiliares, com os mesmos axiomas permitidos. Nenhum resultado deve ser marcado como formalizado antes da execução limpa. Não confundir uma estimativa intermediária que recebe uma hipótese quadrática com a prova de que essa hipótese decorre dos jatos da entrada. O passo seguinte deve estabelecer precisamente essa ponte.
+
+A demonstração usa ferramentas clássicas de análise harmônica. Uma contribuição ao projeto poderá ser a formalização reutilizável e a redução do orçamento de derivadas; qualquer alegação de novidade matemática exige revisão bibliográfica independente.
