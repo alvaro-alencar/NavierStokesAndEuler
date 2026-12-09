@@ -13,7 +13,8 @@ open scoped BigOperators
 
 theorem symbol_sub (d : Direction) (k l : Frequency) :
     symbol d (k - l) = symbol d k - symbol d l := by
-  simp [symbol_formula] <;> ring
+  simp [symbol_formula]
+  ring
 
 theorem weight_sub_le (k l : Frequency) :
     weight (k - l) ≤ weight k + weight l := by
@@ -58,7 +59,7 @@ theorem coefficient_multiplier_seminorm_le_of_square_bounds
       u k * v k = weight k ^ p * ‖m k * a k‖ := by
     dsimp [u, v]
     rw [norm_mul, pow_add]
-    field_simp [ne_of_gt (weight_pos k)] <;> ring
+    field_simp [ne_of_gt (weight_pos k)]
   calc
     ∑ k ∈ s, weight k ^ p * ‖m k * a k‖ = ∑ k ∈ s, u k * v k :=
       Finset.sum_congr rfl (fun k _ => (huv k).symm)
