@@ -29,17 +29,19 @@ theorem squareBound_mul_freq {q m : Frequency → ℂ} {l : ℕ} {B : ℝ}
     _ ≤ ∑ k ∈ s, (‖omega‖ * (‖m k‖ * (weight k ^ (l + 2))⁻¹)) ^ 2 := by
       apply Finset.sum_le_sum
       intro k hk
-      apply pow_le_pow_left₀ (by positivity)
+      have hw : 0 ≤ weight k := (weight_pos k).le
+      have hi : 0 ≤ (weight k ^ (l + 1 + 2))⁻¹ :=
+        inv_nonneg.mpr (pow_nonneg hw _)
+      apply pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) hi)
       rw [norm_mul]
       calc
         _ ≤ (‖omega‖ * weight k * ‖m k‖) * (weight k ^ (l + 1 + 2))⁻¹ :=
           mul_le_mul_of_nonneg_right
-            (mul_le_mul_of_nonneg_right (hq k) (norm_nonneg _)) (by positivity)
+            (mul_le_mul_of_nonneg_right (hq k) (norm_nonneg _)) hi
         _ = _ := by
           have he : l + 1 + 2 = (l + 2) + 1 := by omega
           rw [he, pow_succ]
           field_simp [ne_of_gt (weight_pos k)]
-          ring
     _ = ‖omega‖ ^ 2 * (∑ k ∈ s, (‖m k‖ * (weight k ^ (l + 2))⁻¹) ^ 2) := by
       simp_rw [mul_pow]
       rw [Finset.mul_sum]
