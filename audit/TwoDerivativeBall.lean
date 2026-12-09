@@ -66,7 +66,8 @@ theorem shell_weighted_sq_bound (d : Direction) (s : Finset Frequency)
         (ball_reciprocal_sq_bound d s (by positivity) hz hhi) (by positivity)
     _ = shellConstant * (R ^ 2)⁻¹ := by
       unfold shellConstant
-      field_simp [ne_of_gt hR] <;> ring
+      field_simp [ne_of_gt hR]
+      ring
 
 private theorem shellConstant_nonneg : 0 ≤ shellConstant :=
   mul_nonneg (by norm_num) pSeriesConstant_nonneg
@@ -118,6 +119,7 @@ theorem dyadic_weighted_sq_bound (d : Direction) (n : ℕ) (s : Finset Frequency
         (∑ k ∈ high, (symbol d k ^ 2)⁻¹ * (weight k ^ 4)⁻¹) =
         ∑ k ∈ s, (symbol d k ^ 2)⁻¹ * (weight k ^ 4)⁻¹ := by
       exact Finset.sum_filter_add_sum_filter_not s (fun k => weight k ≤ r)
+        (fun k : Frequency => (symbol d k ^ 2)⁻¹ * (weight k ^ 4)⁻¹)
     rw [← hs, pow_succ]
     have hq : 0 ≤ (1 / 4 : ℝ) ^ n := by positivity
     nlinarith [mul_nonneg shellConstant_nonneg hq]
