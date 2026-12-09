@@ -45,6 +45,7 @@ jobs:
           set -euo pipefail
           lean --version
           lake env lean -DwarningAsError=true audit/WeightInvThree.lean | tee audit-lean.log
+          lake env lean -DwarningAsError=true audit/ThreeDerivativeInverse.lean | tee -a audit-lean.log
           if grep -E 'sorryAx|Lean\.ofReduceBool' audit-lean.log; then
             echo "Disallowed axiom detected"
             exit 1
