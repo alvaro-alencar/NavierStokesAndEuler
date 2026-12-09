@@ -98,12 +98,10 @@ theorem scaled_separated_sum_bound {ι : Type*} (s : Finset ι)
   have h := signed_separated_sum_bound s (fun i => f i / δ)
     (by
       intro i hi
-      change 1 ≤ |f i / δ|
       rw [abs_div, abs_of_pos hδ]
       exact (le_div_iff₀ hδ).2 (by simpa only [one_mul] using hpos i hi))
     (by
       intro i hi j hj hij
-      change 1 ≤ |f i / δ - f j / δ|
       rw [← sub_div, abs_div, abs_of_pos hδ]
       exact (le_div_iff₀ hδ).2 (by simpa only [one_mul] using hsep i hi j hj hij))
   calc
