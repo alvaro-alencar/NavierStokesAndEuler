@@ -204,18 +204,18 @@ theorem coefficient_weighted_square_le {f : Plane → ℂ}
       _ = D ^ 2 * v ^ 2 := mul_pow _ _ _
       _ ≤ _ := mul_le_mul_of_nonneg_left hv' (sq_nonneg _)
   by_cases hk : k = 0
-  · apply hs (v := a)
+  · refine hs (v := a) ?_ ?_
     · have hw : weight k = 1 := by rw [hk]; norm_num [weight]
       rw [hw, one_pow, one_mul]
       exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 3))
     · linarith [sq_nonneg b, sq_nonneg c]
   rcases le_total |(k.2 : ℝ)| |(k.1 : ℝ)| with hdom | hdom
-  · apply hs (v := b)
+  · refine hs (v := b) ?_ ?_
     · have hne := dominant_coordinate_ne_zero hk hdom
       exact weight_moment_of_dominant hne hdom (norm_nonneg _)
         (first_frequency_moment_le_jet hf hp hne q)
     · linarith [sq_nonneg a, sq_nonneg c]
-  · apply hs (v := c)
+  · refine hs (v := c) ?_ ?_
     · have hswap : (k.2, k.1) ≠ (0 : Frequency) := by
         intro h
         exact hk (Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h))
@@ -259,7 +259,7 @@ theorem coefficient_square_moment_bound {f : Plane → ℂ}
         ((∑ k ∈ s, ‖coefficient f k‖ ^ 2) +
           (∑ k ∈ s, ‖coefficient (xJet q f) k‖ ^ 2) +
           (∑ k ∈ s, ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2)) := by
-      simp only [Finset.mul_sum, Finset.sum_add_distrib]
+      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
     _ ≤ ((3 : ℝ) ^ q) ^ 2 * (4 * C ^ 2) :=
       mul_le_mul_of_nonneg_left (by linarith [sq_nonneg C]) (sq_nonneg _)
     _ = _ := by ring
