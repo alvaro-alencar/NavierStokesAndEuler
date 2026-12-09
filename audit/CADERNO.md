@@ -229,7 +229,7 @@ O código separa duas tarefas que não devem ser confundidas:
 | Discrepância quantitativa entre PDF e Lean (NS-001) | localizada no código |
 | Prova por camadas e por produto para o majorante | demonstrada neste caderno |
 | Lemas Lean da Etapa I | compilados; axiomas permitidos confirmados |
-| Redução completa de perda para famílias paramétricas | variante com n+4 escrita; CI pendente |
+| Redução completa de perda para famílias paramétricas | primeira CI falhou; reparo explícito submetido; revalidação pendente (seção 9.2) |
 | Auditoria de pressão e ciclos | pendente |
 | Certificação dos teoremas C e D nesta branch | não executada |
 
@@ -307,3 +307,20 @@ theorem inverse_finiteJets_four (d : Direction) (n : ℕ) :
 As hipóteses da versão original permanecem, exceto pela redução da ordem requerida no JetBound de $n+5$ para $n+4$. O teorema ainda **não está validado nesta revisão**; as quatro novas declarações de inspeção de axiomas foram adicionadas ao arquivo. Após uma execução bem-sucedida, poderemos distinguir a melhoria formal do Lema 8.6 de uma refatoração integrada a todos os chamadores.
 
 **Decisão de engenharia:** manter a versão original e a nova lado a lado nesta branch até a validação. Não alterar a biblioteca principal nem o enunciado do desafio.
+
+
+### 9.2. Primeira falha da Etapa II e reparo explícito
+
+Na [execução 48220439523](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48220439523), o laboratório passou, mas a checagem Lean falhou na linha 159: a tática `positivity` não conseguiu demonstrar a não negatividade da constante de jatos no caso base da indução.
+
+A obrigação matemática é
+$$
+0\le 3^{l+3}\sum_{k\in\mathbb Z^2} w(k)^{-3}.
+$$
+Como $w(k)>0$, cada termo da série é não negativo. A soma é não negativa (e a somabilidade já foi provada na Etapa I); o fator $3^{l+3}$ também é positivo. Não é necessário modificar o enunciado ou acrescentar hipóteses.
+
+O [commit de reparo 5db841f](https://github.com/alvaro-alencar/NavierStokesAndEuler/commit/5db841f29a4b931714c74ba01b39e83f47e4370c) explicita essa cadeia com `mul_nonneg`, `tsum_nonneg`, `inv_nonneg` e `pow_nonneg`. A execução anterior já havia listado exclusivamente os três axiomas permitidos para a estimativa de momentos e a estimativa de cada jato; porém, os dois teoremas que as empacotam ainda dependiam de `sorryAx` devido à falha de positividade. Assim, o resultado completo continua candidato até uma nova execução limpa.
+
+**Critério de aceitação:** código de saída zero, nenhum `sorryAx`, e somente os três axiomas permitidos nas declarações-alvo. Depois, comparar os chamadores e executar a verificação integral antes de propor integração ao projeto original.
+
+**Escopo científico:** a estimativa com quatro derivadas já aparece no Lema 8.6 do artigo. Nossa meta é alinhar e fortalecer a formalização, não reivindicar a descoberta inédita dessa desigualdade ou a resolução independente do problema do milênio.
