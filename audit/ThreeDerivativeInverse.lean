@@ -20,6 +20,14 @@ open MeasureTheory Set NavierStokes.TorusInverse
 open NavierStokes.SmoothFourierData
 open scoped BigOperators Topology ContDiff
 
+-- Match the local normalized measure used by Mathlib's AddCircleMulti.
+-- The default AddCircle.measureSpace is not definitionally the same.
+local instance : MeasureSpace UnitAddCircle := ⟨AddCircle.haarAddCircle⟩
+local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
+  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
+local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
+  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+
 /-- A uniform quadratic bound on finite sets buys two derivatives of
 absolute Fourier summability, instead of the previous three or four.
 The quartic lattice majorant was already proved upstream. -/
@@ -30,8 +38,7 @@ theorem coefficient_seminorm_le_of_square_bound
     coeffSeminorm p a ≤
       A * Real.sqrt (∑' k : Frequency, (weight k ^ 4)⁻¹) := by
   unfold coeffSeminorm
-  refine tsum_le_of_sum_le' (fun k =>
-    mul_nonneg (pow_nonneg (weight_pos k).le _) (norm_nonneg _)) ?_
+  refine tsum_le_of_sum_le' (mul_nonneg hA (Real.sqrt_nonneg _)) ?_
   intro s
   let u : Frequency → ℝ := fun k => weight k ^ (p + 2) * ‖a k‖
   let v : Frequency → ℝ := fun k => (weight k ^ 2)⁻¹
@@ -64,7 +71,7 @@ theorem torus_coefficient_squares_hasSum (f : C(Torus, ℂ)) :
     HasSum (fun k : Frequency => ‖torusCoefficient f k‖ ^ 2)
       (∫ z : UnitAddTorus (Fin 2), ‖nativeFunction f z‖ ^ 2) := by
   let g := nativeFunction f
-  have h := UnitAddTorus.hasSum_sq_mFourierCoeff (g.toLp 2 volume ℂ)
+  have h := UnitAddTorus.hasSum_sq_mFourierCoeff (d := Fin 2) (g.toLp 2 volume ℂ)
   have hi : (∫ z : UnitAddTorus (Fin 2), ‖(g.toLp 2 volume ℂ) z‖ ^ 2) =
       ∫ z : UnitAddTorus (Fin 2), ‖g z‖ ^ 2 := by
     apply integral_congr_ae
@@ -94,7 +101,7 @@ theorem torus_coefficient_square_sum_le (f : C(Torus, ℂ)) {C : ℝ}
       apply integral_mono hi (integrable_const _)
       intro z
       exact pow_le_pow_left₀ (norm_nonneg _) (h (z 0, z 1)) 2
-    _ = _ := by simp
+    _ = _ := by simp [Measure.real]
 
 #print axioms coefficient_seminorm_le_of_square_bound
 #print axioms torus_coefficient_squares_hasSum
