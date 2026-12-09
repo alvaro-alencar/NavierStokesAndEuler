@@ -608,12 +608,13 @@ theorem norm_iteratedFDeriv_realInverse_le (d : Direction) {f : P × Plane → �
   exact (norm_iteratedFDeriv_map Complex.reCLM hi m z).trans
     ((mul_le_mul_of_nonneg_right hnorm (norm_nonneg _)).trans_eq (one_mul _))
 
-theorem realInverse_finiteJets (d : Direction) (m : ℕ) :
+/-- Real inverse with three joint derivatives of loss. -/
+theorem realInverse_finiteJets_three (d : Direction) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : P × Plane → ℝ) (A : Set P) (C : ℝ),
       ContDiff ℝ ∞ f → ParameterPeriodic f → 0 ≤ C →
-      (∀ j ≤ m + 5, ∀ p ∈ A, ∀ Y, ‖iteratedFDeriv ℝ j f (p, Y)‖ ≤ C) →
+      (∀ j ≤ m + 3, ∀ p ∈ A, ∀ Y, ‖iteratedFDeriv ℝ j f (p, Y)‖ ≤ C) →
       ∀ j ≤ m, ∀ p ∈ A, ∀ Y, ‖iteratedFDeriv ℝ j (realInverse d f) (p, Y)‖ ≤ K * C := by
-  obtain ⟨K, hK, hb⟩ := SmoothFamilyTorusInverse.inverse_finiteJets (P := P) d m
+  obtain ⟨K, hK, hb⟩ := SmoothFamilyTorusInverse.inverse_finiteJets_three (P := P) d m
   refine ⟨K, hK, ?_⟩
   intro f A C hf hp hC hsource j hj p hpA Y
   apply (norm_iteratedFDeriv_realInverse_le d hf hp j (p, Y)).trans
@@ -622,6 +623,17 @@ theorem realInverse_finiteJets (d : Direction) (m : ℕ) :
   intro i hi q hq Z
   rw [norm_iteratedFDeriv_complexify hf]
   exact hsource i hi q hq Z
+
+/-- Compatibility estimate at the former five-derivative budget. -/
+theorem realInverse_finiteJets (d : Direction) (m : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : P × Plane → ℝ) (A : Set P) (C : ℝ),
+      ContDiff ℝ ∞ f → ParameterPeriodic f → 0 ≤ C →
+      (∀ j ≤ m + 5, ∀ p ∈ A, ∀ Y, ‖iteratedFDeriv ℝ j f (p, Y)‖ ≤ C) →
+      ∀ j ≤ m, ∀ p ∈ A, ∀ Y, ‖iteratedFDeriv ℝ j (realInverse d f) (p, Y)‖ ≤ K * C := by
+  obtain ⟨K, hK, hb⟩ := realInverse_finiteJets_three (P := P) d m
+  refine ⟨K, hK, ?_⟩
+  intro f A C hf hp hC hsource
+  exact hb f A C hf hp hC (fun i hi q hq Y => hsource i (by omega) q hq Y)
 
 theorem realCentered_finiteJets (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : P × Plane → ℝ) (A : Set P) (C : ℝ),
@@ -801,16 +813,17 @@ theorem admissible_step (d : Direction) {a b : ℝ} {f : ℝ × (S × Plane) →
     exact SmoothFamilyTorusInverse.parameterPartial_zeroMean (toProduct_smooth hi)
       (familyInverse_zeroMean d hf.1 hf.2.1) (1, 0)
 
-theorem familyInverse_finiteJets (d : Direction) (a b : ℝ) (m : ℕ) :
+/-- Family inverse on a radial strip with three joint derivatives of loss. -/
+theorem familyInverse_finiteJets_three (d : Direction) (a b : ℝ) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ) (C : ℝ),
       ContDiff ℝ ∞ f → SmoothFamilyTorusInverse.Periodic (toProduct f) → 0 ≤ C →
-      FiniteJetBound (m + 5) f (Prod.fst ⁻¹' Icc a b) C →
+      FiniteJetBound (m + 3) f (Prod.fst ⁻¹' Icc a b) C →
       FiniteJetBound m (familyInverse d f) (Prod.fst ⁻¹' Icc a b) (K * C) := by
-  obtain ⟨K, hK, hb⟩ := SmoothFamilyTorusInverse.inverse_finiteJets (P := ℝ × S) d m
+  obtain ⟨K, hK, hb⟩ := SmoothFamilyTorusInverse.inverse_finiteJets_three (P := ℝ × S) d m
   refine ⟨K, hK, ?_⟩
   intro f C hf hp hC hsource
   have hin : SmoothFamilyTorusInverse.JetBound (toProduct f)
-      (Prod.fst ⁻¹' Icc a b) (m + 5) C := by
+      (Prod.fst ⁻¹' Icc a b) (m + 3) C := by
     intro j hj p hpA Y
     rw [norm_iteratedFDeriv_toProduct]
     exact hsource j hj (p.1, (p.2, Y)) hpA
@@ -819,6 +832,19 @@ theorem familyInverse_finiteJets (d : Direction) (a b : ℝ) (m : ℕ) :
   change ‖iteratedFDeriv ℝ j (fromProduct (SmoothFamilyTorusInverse.inverse d (toProduct f))) z‖ ≤ _
   rw [norm_iteratedFDeriv_fromProduct]
   exact hout j hj (z.1, z.2.1) hz z.2.2
+
+/-- Compatibility estimate at the former five-derivative budget. -/
+theorem familyInverse_finiteJets (d : Direction) (a b : ℝ) (m : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ) (C : ℝ),
+      ContDiff ℝ ∞ f → SmoothFamilyTorusInverse.Periodic (toProduct f) → 0 ≤ C →
+      FiniteJetBound (m + 5) f (Prod.fst ⁻¹' Icc a b) C →
+      FiniteJetBound m (familyInverse d f) (Prod.fst ⁻¹' Icc a b) (K * C) := by
+  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets_three (S := S) d a b m
+  refine ⟨K, hK, ?_⟩
+  intro f C hf hp hC hsource
+  apply hb f C hf hp hC
+  intro j hj z hz
+  exact hsource j (by omega) z hz
 
 theorem realCenterSource_finiteJets (a b : ℝ) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ) (C : ℝ),
@@ -1033,8 +1059,8 @@ theorem meanClass_realInverse (d : Direction) {a b cL cR : ℝ}
     (hfc : ∀ n, ContDiff ℝ ∞ (f n)) (hp : ∀ n, SourcePeriodic (f n)) :
     MeanClass (logStripData a b cL cR ha hcL hcR ε R hε hεone hR) α
       (fun n => fromProduct (realInverse d (toProduct (f n)))) :=
-  fiberOperator_preserves_meanClass (realInverse d) 5
-    (fun _ hf hp => realInverse_smooth d hf hp) (realInverse_finiteJets d)
+  fiberOperator_preserves_meanClass (realInverse d) 3
+    (fun _ hf hp => realInverse_smooth d hf hp) (realInverse_finiteJets_three d)
     ha hcL hcR ε R hε hεone hR hf hfc hp
 
 theorem meanClass_realCenterSource {a b cL cR : ℝ}
