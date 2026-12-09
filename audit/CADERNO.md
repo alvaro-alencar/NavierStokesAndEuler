@@ -1,0 +1,255 @@
+# Navier–Stokes: da intuição à prova
+
+**Caderno de pesquisa independente • NS-001, NS-002 e NS-003**
+
+[Índice técnico e protocolo de auditoria](README.md) · [Laboratório interativo](lab/index.html) · [Código da primeira hipótese de refatoração](WeightInvThree.lean)
+
+> Objetivo: reconstruir a lógica do artigo de forma verificável, mapear cada passo para o Lean e buscar simplificações sem alterar o problema original. Os desenhos e os experimentos ajudam a pensar; não constituem prova.
+
+Referência principal: [Finite Time Blowup for Navier–Stokes, OpenAI, 166 páginas](https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf). Versão de código preservada: [f9e8bc5b](https://github.com/openai/NavierStokesAndEuler/commit/f9e8bc5b38b6e212696e8a30e3e91517af887bbd). As páginas citadas são as páginas impressas no artigo.
+
+## 1. O problema: pode um fluido desenvolver velocidade infinita?
+
+O campo vetorial $u(x,t)$ descreve a velocidade do fluido. A pressão $p$, a viscosidade positiva $\nu$ e a força externa $f$ obedecem a
+
+$$
+\partial_t u+(u\cdot\nabla)u-\nu\Delta u+\nabla p=f,
+\qquad \nabla\cdot u=0.
+$$
+
+| Termo | Intuição |
+|---|---|
+| $\partial_t u$ | mudança de velocidade num ponto fixo |
+| $(u\cdot\nabla)u$ | transporte da velocidade pelo próprio fluido; não linear |
+| $-\nu\Delta u$ | contribuição viscosa, que combate variações espaciais |
+| $\nabla p$ | pressão, vinculada à condição de incompressibilidade |
+| $f$ | força externa |
+
+A questão não é se a solução pode ficar muito rápida. É se pode deixar de ser suave num tempo finito, mesmo a partir de dados suaves.
+
+O Teorema 1.1 afirma a existência, para cada $\nu>0$, de uma força $f$ suave e compactamente suportada no espaço-tempo, e de uma solução suave até $t=1$, com velocidade inicial zero, tal que
+
+$$
+\sup_{0\le t<1}\|u(t)\|_{L^2}<\infty,\qquad
+\limsup_{t\uparrow1}\|u(t)\|_{L^\infty}=\infty.
+$$
+
+O artigo afirma resolver as alternativas C e D do [enunciado oficial de Fefferman](https://www.claymath.org/wp-content/uploads/2022/06/navierstokes.pdf). Essas alternativas permitem força externa suave. Isso não é uma demonstração de singularidade para $f=0$.
+
+**Estado:** enunciado identificado; prova integral ainda não auditada neste projeto.
+
+## 2. Paradoxo aparente: velocidade infinita, energia limitada
+
+![Três estágios de concentração de um vórtice: o raio e a altura diminuem enquanto a velocidade aumenta](assets/vortex.svg)
+
+*Figura própria, inspirada na Figura 1 e nas escalas da página 4. Geometria exagerada para facilitar a leitura; não é uma simulação.*
+
+Defina o tempo restante $\tau=1-t$ e fixe $0<h<1/100$. O artigo usa duas escalas espaciais e uma escala de velocidade tangencial:
+
+$$
+\ell_r\asymp\tau^{1/2},\qquad
+\ell_z\asymp\tau^{1/2-h},\qquad
+U\asymp\tau^{-1/2-h}.
+$$
+
+O raio diminui mais rapidamente que a altura, pois $\ell_r/\ell_z\asymp\tau^h\to0$. A região se concentra no espaço; ela não precisa acompanhar as mesmas partículas do fluido, portanto isso não viola incompressibilidade.
+
+O volume do núcleo obedece à escala
+
+$$
+V\asymp\ell_r^2\ell_z=\tau^{3/2-h}.
+$$
+
+Logo, sua energia característica tem ordem
+
+$$
+E_{\rm núcleo}\asymp VU^2=\tau^{1/2-3h}.
+$$
+
+Como $h<1/100<1/6$, o expoente é positivo. A velocidade cresce ilimitadamente, mas a energia do núcleo tende a zero. A dissipação radial característica também é compatível com energia finita:
+
+$$
+D_{\rm núcleo}\asymp V(U/\ell_r)^2=\tau^{-1/2-3h},
+\qquad
+\int_0^{\tau_0}\tau^{-1/2-3h}\,d\tau
+=\frac{\tau_0^{1/2-3h}}{1/2-3h}<\infty.
+$$
+
+**Experimente:** no [laboratório, seção 1](lab/index.html#scales), altere $h$ e a proximidade da singularidade. Os valores são grandezas adimensionais de escala, com constantes unitárias. A escala local não demonstra existência de uma solução, nem substitui o controle global de energia do Lema 10.4 (p. 121).
+
+## 3. O verdadeiro obstáculo: a força não pode explodir
+
+Para qualquer par suave $(u,p)$ com $\nabla\cdot u=0$, podemos definir o resíduo
+
+$$
+\mathcal R(u,p)=\partial_tu+(u\cdot\nabla)u-\nu\Delta u+\nabla p.
+$$
+
+Escolher $f=\mathcal R(u,p)$ resolve a equação por definição **antes** do instante singular. A dificuldade inteira é construir $u,p$ de modo que $u$ exploda mas $f$ permaneça infinitamente diferenciável até e depois de $t=1$.
+
+A estratégia é construir um vórtice de base, representar seu desbalanceamento por uma tensão no anel que o circunda e introduzir ondas de média angular zero. Embora a média de uma onda seja zero, a média de seu quadrado não é: $\langle\cos^2\theta\rangle=1/2$. A interação quadrática das ondas pode transportar momento e compensar o resíduo do vórtice.
+
+**Atenção:** o cancelamento médio é apenas a primeira etapa. A equação precisa valer ponto a ponto, incluindo modos oscilatórios e erros de localização.
+
+![Mapa lógico do artigo, da construção do vórtice à força suave](assets/proof-flow.svg)
+
+| Etapa do artigo | Resultado a auditar | Código de partida |
+|---|---|---|
+| pp. 24–45 | Teorema 4.6: perfis e cone de tensões | diretório [NavierStokes](../NavierStokes) |
+| pp. 45–62 | Proposição 5.5: campo de base | [ActualBaseResidual.lean](../NavierStokes/ActualBaseResidual.lean) |
+| pp. 73–88 | Proposição 7.5: covariância das ondas | [ActualPrimary](../NavierStokes/ActualPrimary.lean) |
+| pp. 88–100 | Lema 8.6: inversão auxiliar | [SmoothFamilyTorusInverse.lean](../NavierStokes/SmoothFamilyTorusInverse.lean#L865) |
+| pp. 100–116 | Proposição 9.6: ciclo e somação | [ActualCyclePreservation.lean](../NavierStokes/ActualCyclePreservation.lean#L817), [ActualCycleResidualBounds.lean](../NavierStokes/ActualCycleResidualBounds.lean) |
+| pp. 116–126 | extensão da força, energia e unicidade | [R3/PressureFlux.lean](../NavierStokes/R3/PressureFlux.lean), [ComparatorSolution.lean](../NavierStokes/ComparatorSolution.lean) |
+
+O mapeamento acima é um ponto de entrada para a leitura do código, não uma equivalência um-a-um certificada entre cada lema e cada arquivo.
+
+## 4. NS-001: uma derivada a menos
+
+### 4.1. Por que aparece uma variável auxiliar periódica?
+
+O artigo utiliza um toro auxiliar $\mathbb T^2$ para organizar oscilações e separar suportes (seções 6–8). A variável auxiliar é independente das coordenadas físicas antes da avaliação numa função de fase. A operação que precisamos inverter é uma derivada direcional:
+
+$$
+N\phi=v_t\cdot\nabla_y\phi=F,\qquad \langle F\rangle=0.
+$$
+
+O requisito de média zero é necessário: a integral de uma derivada periódica é zero. Na série de Fourier,
+
+$$
+F(y)=\sum_{k\in\mathbb Z^2}\widehat F(k)e^{2\pi i k\cdot y},
+\qquad
+\widehat\phi(k)=\frac{\widehat F(k)}{2\pi i(v_t\cdot k)}\quad(k\ne0).
+$$
+
+A frequência zero da solução é escolhida como zero. O artigo demonstra em (6.7) um controle diofantino $|v_t\cdot k|\ge c/(1+|k|)$ para frequências não nulas. Dividir pelo símbolo custa, no pior caso, uma potência da frequência.
+
+### 4.2. A diferença encontrada
+
+No artigo (Lema 8.6, p. 95, Eq. 8.19), basta controlar $m+4$ derivadas:
+
+$$
+\|N^{-1}F\|_{C^m}\le C_m\|F\|_{C^{m+4}}.
+$$
+
+No Lean, [inverse_finiteJets](../NavierStokes/SmoothFamilyTorusInverse.lean#L865) exige:
+
+~~~lean
+JetBound f S (n + 5) C
+~~~
+
+O contexto formal é um pouco mais geral: famílias suaves com parâmetros e jatos completos. Ainda assim, a origem da perda adicional pode ser localizada: [summable_weight_inv_four](../NavierStokes/SmoothFourierData.lean#L343), seguida da estimativa genérica de multiplicador $n+l+4$, com $l=1$ para a inversão direcional. Uma diferença quantitativa não invalida automaticamente a existência da solução suave.
+
+### 4.3. Prova elementar por camadas da malha
+
+Defina $w(k)=1+|k_1|+|k_2|$.
+
+![Malha de frequências inteiras com três camadas de distância Manhattan](assets/lattice.svg)
+
+Se $j\ge1$, a camada $|k_1|+|k_2|=j$ contém quatro vértices nos eixos e $4(j-1)$ pontos fora deles. Assim há exatamente $4j$ pontos.
+
+$$
+\begin{aligned}
+\sum_{k\in\mathbb Z^2}w(k)^{-3}
+&=1+\sum_{j=1}^\infty\frac{4j}{(1+j)^3}\\
+&\le1+4\sum_{j=1}^\infty\frac1{(1+j)^2}<\infty.
+\end{aligned}
+$$
+
+Essa demonstração é analítica, não numérica. A contagem explica por que o limiar de convergência é expoente maior que 2, e por que 3 é suficiente.
+
+**Experimente:** no [laboratório, seção 2](lab/index.html#lattice), altere o raio da malha e o expoente. A soma parcial com expoente 2 cresce sem limite (compare a série harmônica), enquanto com 3 converge. Uma sequência de amostras finitas sozinha não prova convergência.
+
+### 4.4. Uma prova alternativa, mais econômica para o Lean
+
+Ponhamos $a=1+|k_1|$ e $b=1+|k_2|$. Como $a,b\le w$, temos $ab\le w^2$. Elevando à potência $3/2$ e invertendo:
+
+$$
+w^{-3}\le a^{-3/2}b^{-3/2}.
+$$
+
+Cada uma das duas séries unidimensionais $\sum_{n\in\mathbb Z}(1+|n|)^{-3/2}$ converge. Seu produto majoriza a série bidimensional. A vantagem é reaproveitar o teorema de p-séries da Mathlib, sem precisar formalizar a combinatória das camadas primeiro.
+
+A primeira tentativa está em [audit/WeightInvThree.lean](WeightInvThree.lean): contém a somabilidade unidimensional, a desigualdade produto, o majorante bidimensional e um candidato para a estimativa de seminorma dos coeficientes com perda 3, reaproveitando a estimativa polinomial original.
+
+**Estado da implementação:** candidato escrito, não compilado. Nenhum arquivo original foi modificado e nenhuma afirmação de validação pelo kernel do Lean é feita.
+
+### 4.5. Como isso pode produzir a perda de quatro derivadas?
+
+Para um multiplicador de crescimento $w(k)^l$, a diferenciação de ordem $n$ introduz $w(k)^n$. Controlar $n+l+3$ derivadas da fonte fornece decaimento $w(k)^{-n-l-3}$. Logo
+
+$$
+w^n\,w^l\,w^{-n-l-3}=w^{-3}.
+$$
+
+Para $l=1$, obtemos a perda proposta $n+4$. Falta transportar essa prova para a estimativa completa de jatos das famílias paramétricas, verificando que os operadores de derivação usados na indução preservam os limites requeridos.
+
+| Passagem no código | Próxima ação |
+|---|---|
+| [coefficient_polynomial_bound](../NavierStokes/SmoothFourierData.lean#L264) | reutilizar a desigualdade existente |
+| [coefficient_moment_bound](../NavierStokes/SmoothFamilyTorusInverse.lean#L689) | adaptar para o novo majorante |
+| [norm_jet_applyMultiplier_le](../NavierStokes/SmoothFamilyTorusInverse.lean#L726) | refazer indução de jatos com constantes próprias |
+| [inverse_finiteJets](../NavierStokes/SmoothFamilyTorusInverse.lean#L865) | construir variante com $n+4$; manter a versão antiga até verificar os chamadores |
+
+Não há alegação de otimalidade absoluta de quatro derivadas; estamos buscando uma estimativa suficiente, mais forte que a atualmente formalizada.
+
+## 5. NS-002: o fluxo de pressão na prova de unicidade
+
+Na Eq. (10.19), p. 123, o artigo controla o termo de pressão de uma identidade de energia localizada. O arquivo [PressureFlux.lean](../NavierStokes/R3/PressureFlux.lean#L576) usa uma expressão diferente, com a raiz da dissipação ponderada e um termo com fator $R^{-7/4}$.
+
+Se $A_R$ denota a raiz da dissipação ponderada e $B_R$ uma norma $L^6$ localizada, a desigualdade de Sobolev da Eq. (10.17) fornece $B_R\lesssim A_R+R^{-1}\|w\|_2$. O teste algébrico da estimativa é verificar que a potência de $A_R$ fica abaixo de 2. Isso permite a absorção por Young, e a comparação pode terminar por Gronwall quando $R\to\infty$.
+
+**Pendente:** comparar as definições de corte, hipóteses de integrabilidade e constantes uniformes, e reconstruir a cadeia completa do código até a unicidade. Não confundir uma diferença de expressão com um erro.
+
+## 6. NS-003: a engrenagem da iteração
+
+Se o estado após a etapa $j$ tem acurácia $\sigma_j$, o artigo afirma
+
+$$
+\sigma_j=\frac15+\frac{j}{10},\qquad
+\sigma_{j+1}=\sigma_j+\frac1{10}.
+$$
+
+A estimativa física tem a estrutura $C_{j,m}q^{h\sigma_j-K_m}$, à parte fatores logarítmicos e resíduos planos. É crucial que $K_m$ não dependa de $j$; aumentar $j$ pode então vencer uma perda fixa de derivadas. As constantes $C_{j,m}$ podem crescer, o que exige a construção cuidadosa por cortes do Lema 5.4, não uma soma ingênua de séries formais.
+
+No [laboratório, seção 3](lab/index.html#iteration), altere a etapa, $h$ e uma perda ilustrativa $K_m$ para visualizar a diferença entre o ganho e o custo de derivação. Os valores de $K_m$ ali são apenas parâmetros de demonstração, não valores extraídos do artigo.
+
+O código separa duas tarefas que não devem ser confundidas:
+
+- [ActualIterationLedger](../NavierStokes/ActualIterationLedger.lean): aritmética dos expoentes. Seu próprio cabeçalho esclarece que não prova existência dos ciclos.
+- [state_runInvariant](../NavierStokes/ActualCyclePreservation.lean#L826): indução analítica sobre estados concretos. Precisamos verificar a inicialização, os invariantes, as hipóteses fixas e como a somação preserva a solução.
+
+**Pendente:** auditoria integral da Proposição 9.6 e da passagem ao limite.
+
+## 7. Evidência, status e reprodução
+
+| Resultado | Estado |
+|---|---|
+| Compatibilidade das escalas e energia do núcleo | derivação algébrica verificada |
+| Discrepância quantitativa entre PDF e Lean (NS-001) | localizada no código |
+| Prova por camadas e por produto para o majorante | demonstrada neste caderno |
+| Lemas Lean candidatos | escritos; compilação pendente |
+| Redução completa de perda para famílias paramétricas | pendente |
+| Auditoria de pressão e ciclos | pendente |
+| Certificação dos teoremas C e D nesta branch | não executada |
+
+Reproduzir a investigação:
+
+~~~bash
+git clone https://github.com/alvaro-alencar/NavierStokesAndEuler.git
+cd NavierStokesAndEuler
+git checkout research/proof-audit
+lake exe cache get
+lake build NavierStokes.SmoothFamilyTorusInverse
+lake env lean audit/WeightInvThree.lean
+# Para a auditoria integral, com os módulos necessários já compilados:
+lake build NavierStokes ComparatorChallenges
+lake env lean audit/ProofAudit.lean
+lake exe comparator ComparatorChallenges/NavierStokes.json
+~~~
+
+A ferramenta Comparator exige dependências externas listadas no [README original](../ComparatorChallenges/README.md). O [arquivo de desafio](../ComparatorChallenges/NavierStokes.json) permanece inalterado. Não são permitidos novos axiomas, hipóteses fortalecidas no desafio final ou provas com lacunas.
+
+**Laboratório:** o GitHub renderiza Markdown, equações e SVGs, mas não executa JavaScript dos arquivos HTML no visualizador do repositório. Para usar o laboratório, baixe [index.html](lab/index.html) pelo botão de download do GitHub e abra no navegador, ou abra o arquivo após clonar a branch. Ele funciona offline, sem dependências. Não foi implantado no GitHub Pages.
+
+A pesquisa progride separando três níveis: intuição, prova matemática e verificação formal. Cada novo resultado deve deixar claro em qual nível está.

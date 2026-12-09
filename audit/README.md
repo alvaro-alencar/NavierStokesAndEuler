@@ -1,5 +1,14 @@
 # Navier–Stokes proof audit
 
+## Comece aqui / Start here
+
+- [Caderno didático em português](CADERNO.md): narrativa matemática, figuras, provas elementares e mapa do código.
+- [Laboratório interativo (HTML offline)](lab/index.html): baixe e abra no navegador. O visualizador do GitHub não executa JavaScript.
+- [Primeiro candidato Lean](WeightInvThree.lean): majorante de Fourier com expoente 3 e estimativa de seminorma; **ainda não compilado**.
+- [Entrada de auditoria dos axiomas](ProofAudit.lean).
+
+Os arquivos originais permanecem inalterados.
+
 Base: upstream `main` at [f9e8bc5b](https://github.com/openai/NavierStokesAndEuler/commit/f9e8bc5b38b6e212696e8a30e3e91517af887bbd). The original statements and library files are unchanged. This is an independent research branch, not an assertion that the proof is correct or incorrect.
 
 ## Reproducible baseline
@@ -22,7 +31,7 @@ Proposed isolated refactor: write and check a sharp lattice estimate with weight
 Σ_k w(k)^(-3) = 1 + Σ_{j≥1} 4j/(1+j)^3
               ≤ 1 + 4 Σ_{j≥1} 1/(1+j)^2 < ∞.
 ```
-With a Fourier multiplier growing like w(k)^l, n output derivatives and n+l+3 input derivatives yield exponent -3. For l=1 this gives n+4. Formalize the shell counting and summability first; then inspect all coefficient moment and full-tensor jet estimates (including parameter derivatives) before sharpening the generic estimate. Preserve the old lemma as a compatibility wrapper until all callers pass. This is a proof strategy, not yet a Lean proof.
+With a Fourier multiplier growing like w(k)^l, n output derivatives and n+l+3 input derivatives yield exponent -3. For l=1 this gives n+4. The first isolated candidate uses a product of one-dimensional p-series, as explained in the Portuguese notebook. Check summability and the candidate seminorm estimate first; then inspect all coefficient moment and full-tensor jet estimates (including parameter derivatives) before sharpening the generic estimate. Preserve the old lemma as a compatibility wrapper until all callers pass. This is a proof strategy, not yet a Lean proof.
 
 ## NS-002 — Pressure flux (paper Eq. 10.19, p. 123)
 
@@ -41,4 +50,4 @@ Start with [ActualIterationLedger](../NavierStokes/ActualIterationLedger.lean), 
 - Each mathematical claim is tied to source locations and reproducible evidence.
 - A failed build or unverified candidate remains marked as such; no claimed refutation or validation by inspection alone.
 
-Initial status: source inspection and paper-to-code mapping performed; Lean and Comparator have not been executed in this session. No core theorem has been changed.
+Current status: source inspection, paper-to-code mapping, a didactic notebook, an offline interactive lab, and an isolated Lean candidate are recorded. Lean and Comparator have not been executed in this session. No core theorem has been changed.
