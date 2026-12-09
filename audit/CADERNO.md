@@ -404,3 +404,19 @@ O próximo passo após a verificação desses auxiliares é a descida de uma fun
 ### 10.5. Lemas quadráticos validados (09/12/2026)
 
 A [execução 48290760563](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48290760563), referente ao commit [244a70f](https://github.com/alvaro-alencar/NavierStokesAndEuler/commit/244a70f22433d84c97e292d6bac6a5f000f78202), concluiu ambos os jobs com sucesso. Os logs confirmam a aceitação de `coefficient_seminorm_le_of_square_bound`, `torus_coefficient_squares_hasSum` e `torus_coefficient_square_sum_le`, com os três axiomas permitidos (`propext`, `Classical.choice`, `Quot.sound`), sem `sorryAx`. A estimativa anterior de quatro derivadas também passou novamente. A ponte entre jatos de funções periódicas no plano e o controle quadrático dos coeficientes continua pendente, assim como a estimativa final com três derivadas, a integração e o Comparator. O resultado validado nesta etapa é auxiliar, não o teorema final.
+
+
+### 10.6. Etapa IIIb: dos jatos reais ao controle quadrático (09/12/2026)
+
+No [commit 51f1c8e](https://github.com/alvaro-alencar/NavierStokesAndEuler/commit/51f1c8ec8a99b782d09491ee926cb656004ed445) foram acrescentadas seis declarações ao arquivo [ThreeDerivativeInverse.lean](ThreeDerivativeInverse.lean). Elas estão submetidas à compilação, **não certificadas ainda**. O resultado anterior com quatro derivadas e os três lemas auxiliares já aprovados são preservados.
+
+1. `exists_continuous_torus_lift`: desce uma função periódica do plano ao toro, escolhendo representantes no intervalo [0,1). A composição com o produto das duas projeções quocientes recupera exatamente a função original pela periodicidade inteira. A continuidade é deduzida da propriedade de aplicação quociente aberta, não da continuidade dos representantes, que não são contínuos globalmente.
+2. `plane_coefficient_square_sum_le`: aplica Bessel às funções reais no sentido de funções efetivamente definidas no plano (com valores complexos), usando somente seu limite uniforme no quadrado fundamental e a identificação de coeficientes existente na biblioteca.
+3. `first_frequency_moment_le_jet`: retém a norma do coeficiente da derivada na desigualdade de integração por partes, sem substituí-la prematuramente por um limite uniforme.
+4. `coefficient_weighted_square_le`: considera a frequência zero e os dois casos de coordenada dominante, majorando o quadrado ponderado pela soma dos quadrados de três coeficientes, da fonte e de suas duas derivadas puras de ordem q.
+5. `coefficient_square_moment_bound`: soma em subconjuntos finitos, troca os índices do segundo eixo por uma bijeção e aplica Bessel três vezes. Escolhemos a constante conveniente 2·3^q (em lugar de √3·3^q), pois a meta é a perda de regularidade, não otimizar a constante.
+6. `coefficient_seminorm_bound_two`: aplica o Cauchy–Schwarz já certificado com q = p+2, obtendo uma estimativa da seminorma Fourier com duas derivadas adicionais e **sem hipótese quadrática nova**.
+
+A próxima etapa é reutilizar a indução de jatos validada na Etapa II, trocando seu caso base pela nova estimativa e o orçamento n+l+3 por n+l+2. Para a inversão direcional l=1, isso daria n+3. A formalização dos jatos, sua integração e a verificação integral pelo Comparator permanecem pendentes.
+
+[Acompanhar a compilação 48292338529](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48292338529).
