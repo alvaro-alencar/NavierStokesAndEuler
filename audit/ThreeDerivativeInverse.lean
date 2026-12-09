@@ -4,7 +4,8 @@ import Mathlib.Analysis.Real.Sqrt
 /-!
 # NS-002: quadratic Fourier control (Stage III)
 
-Candidate, not yet compiler-certified. This module changes no upstream
+Stage IIIa (the first three lemmas) was certified in run 48290760563.
+Stage IIIb is a separate candidate awaiting compilation. This module changes no upstream
 definition and contains no admitted proof. The first theorem is the generic
 weighted Cauchy-Schwarz step. The second transports Mathlib's genuine
 Parseval identity to the repository's pair-indexed torus coefficients.
@@ -106,5 +107,182 @@ theorem torus_coefficient_square_sum_le (f : C(Torus, ℂ)) {C : ℝ}
 #print axioms coefficient_seminorm_le_of_square_bound
 #print axioms torus_coefficient_squares_hasSum
 #print axioms torus_coefficient_square_sum_le
+
+/-! ## Stage IIIb: actual periodic functions supply the quadratic bound -/
+
+open Topology
+local instance : Fact ((0 : ℝ) < 1) := ⟨by norm_num⟩
+
+/-- Descend the actual continuous periodic function, not just its coefficients.
+Continuity follows from the product of the two open quotient maps. -/
+theorem exists_continuous_torus_lift {f : Plane → ℂ}
+    (hc : Continuous f) (hp : UnitPeriodic f) :
+    ∃ g : C(Torus, ℂ), torusLift g = f := by
+  let g : Torus → ℂ := fun z =>
+    f ((AddCircle.equivIco (1 : ℝ) 0 z.1 : ℝ),
+       (AddCircle.equivIco (1 : ℝ) 0 z.2 : ℝ))
+  let π : Plane → Torus :=
+    Prod.map (fun x : ℝ => (x : UnitAddCircle)) (fun x : ℝ => (x : UnitAddCircle))
+  have hq : IsOpenQuotientMap (fun x : ℝ => (x : UnitAddCircle)) :=
+    QuotientAddGroup.isOpenQuotientMap_mk
+  have he (x : ℝ) :
+      (AddCircle.equivIco (1 : ℝ) 0 (x : UnitAddCircle) : ℝ) = Int.fract x := by
+    simpa only [div_one, mul_one] using AddCircle.coe_equivIco_mk_apply (p := (1 : ℝ)) x
+  have hl : g ∘ π = f := by
+    funext x
+    change f ((AddCircle.equivIco (1 : ℝ) 0 (x.1 : UnitAddCircle) : ℝ),
+      (AddCircle.equivIco (1 : ℝ) 0 (x.2 : UnitAddCircle) : ℝ)) = f x
+    simp only [he]
+    have h := hp x (-⌊x.1⌋, -⌊x.2⌋)
+    change f (x.1 + ((-⌊x.1⌋ : ℤ) : ℝ), x.2 + ((-⌊x.2⌋ : ℤ) : ℝ)) = f x at h
+    simpa only [Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor] using h
+  have hg : Continuous g := (hq.prodMap hq).isQuotientMap.continuous_iff.mpr (by
+    change Continuous (g ∘ π)
+    rw [hl]
+    exact hc)
+  exact ⟨⟨g, hg⟩, hl⟩
+
+/-- Bessel on the plane's actual coefficients, using only a unit-square bound. -/
+theorem plane_coefficient_square_sum_le {f : Plane → ℂ}
+    (hc : Continuous f) (hp : UnitPeriodic f) {C : ℝ}
+    (hb : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖f (x, y)‖ ≤ C)
+    (s : Finset Frequency) :
+    ∑ k ∈ s, ‖coefficient f k‖ ^ 2 ≤ C ^ 2 := by
+  obtain ⟨g, hg⟩ := exists_continuous_torus_lift hc hp
+  have hbound (z : Torus) : ‖g z‖ ≤ C := by
+    let x := AddCircle.equivIco (1 : ℝ) 0 z.1
+    let y := AddCircle.equivIco (1 : ℝ) 0 z.2
+    have hx : (x : ℝ) ∈ Icc (0 : ℝ) 1 := by
+      exact Ico_subset_Icc_self (by simpa only [zero_add] using x.property)
+    have hy : (y : ℝ) ∈ Icc (0 : ℝ) 1 := by
+      exact Ico_subset_Icc_self (by simpa only [zero_add] using y.property)
+    have he : torusLift g ((x : ℝ), (y : ℝ)) = g z := by
+      simp [torusLift, x, y]
+    rw [← he, hg]
+    exact hb x hx y hy
+  simpa only [← coefficient_lift_eq_torus g, hg] using
+    torus_coefficient_square_sum_le g hbound s
+
+/-- Preserve the coefficient of the derivative before estimating its norm. -/
+theorem first_frequency_moment_le_jet {f : Plane → ℂ}
+    (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) {k : Frequency}
+    (hk : k.1 ≠ 0) (q : ℕ) :
+    |(k.1 : ℝ)| ^ q * ‖coefficient f k‖ ≤ ‖coefficient (xJet q f) k‖ := by
+  have hsymbol : omega * (k.1 : ℂ) ≠ 0 :=
+    mul_ne_zero omega_ne_zero (by exact_mod_cast hk)
+  have hident : (omega * (k.1 : ℂ)) ^ q * coefficient f k =
+      coefficient (xJet q f) k := by
+    rw [coefficient_xJet hf hp hk q, ← mul_assoc, ← mul_pow,
+      mul_inv_cancel₀ hsymbol, one_pow, one_mul]
+  have hn := congrArg norm hident
+  simp only [norm_mul, norm_pow, Complex.norm_intCast] at hn
+  have hfreq : |(k.1 : ℝ)| ≤ ‖omega‖ * |(k.1 : ℝ)| := by
+    simpa only [one_mul] using
+      mul_le_mul_of_nonneg_right norm_omega_ge_one (abs_nonneg (k.1 : ℝ))
+  exact (mul_le_mul_of_nonneg_right
+    (pow_le_pow_left₀ (abs_nonneg _) hfreq q) (norm_nonneg _)).trans_eq hn
+
+/-- The dominant-coordinate split yields a pointwise square bound whose
+three terms are actual Fourier coefficients of the function and its jets. -/
+theorem coefficient_weighted_square_le {f : Plane → ℂ}
+    (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) (q : ℕ) (k : Frequency) :
+    (weight k ^ q * ‖coefficient f k‖) ^ 2 ≤
+      ((3 : ℝ) ^ q) ^ 2 *
+      (‖coefficient f k‖ ^ 2 + ‖coefficient (xJet q f) k‖ ^ 2 +
+        ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2) := by
+  let D : ℝ := (3 : ℝ) ^ q
+  let a := ‖coefficient f k‖
+  let b := ‖coefficient (xJet q f) k‖
+  let c := ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖
+  change (weight k ^ q * a) ^ 2 ≤ D ^ 2 * (a ^ 2 + b ^ 2 + c ^ 2)
+  have hnon : 0 ≤ weight k ^ q * a := mul_nonneg (pow_nonneg (weight_pos k).le _) (norm_nonneg _)
+  have hs {v : ℝ} (hv : weight k ^ q * a ≤ D * v)
+      (hv' : v ^ 2 ≤ a ^ 2 + b ^ 2 + c ^ 2) :
+      (weight k ^ q * a) ^ 2 ≤ D ^ 2 * (a ^ 2 + b ^ 2 + c ^ 2) := by
+    calc
+      _ ≤ (D * v) ^ 2 := pow_le_pow_left₀ hnon hv 2
+      _ = D ^ 2 * v ^ 2 := mul_pow _ _ _
+      _ ≤ _ := mul_le_mul_of_nonneg_left hv' (sq_nonneg _)
+  by_cases hk : k = 0
+  · apply hs (v := a)
+    · have hw : weight k = 1 := by rw [hk]; norm_num [weight]
+      rw [hw, one_pow, one_mul]
+      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 3))
+    · linarith [sq_nonneg b, sq_nonneg c]
+  rcases le_total |(k.2 : ℝ)| |(k.1 : ℝ)| with hdom | hdom
+  · apply hs (v := b)
+    · have hne := dominant_coordinate_ne_zero hk hdom
+      exact weight_moment_of_dominant hne hdom (norm_nonneg _)
+        (first_frequency_moment_le_jet hf hp hne q)
+    · linarith [sq_nonneg a, sq_nonneg c]
+  · apply hs (v := c)
+    · have hswap : (k.2, k.1) ≠ (0 : Frequency) := by
+        intro h
+        exact hk (Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h))
+      have hne := dominant_coordinate_ne_zero hswap hdom
+      have h := weight_moment_of_dominant hne hdom
+        (norm_nonneg (coefficient (swapFunction f) (k.2, k.1)))
+        (first_frequency_moment_le_jet (swapFunction_smooth hf)
+          (swapFunction_periodic hp) hne q)
+      rw [← coefficient_swap hf.continuous k] at h
+      have hw : weight (k.2, k.1) = weight k := by unfold weight; dsimp; ring
+      simpa only [hw, a, c, D] using h
+    · linarith [sq_nonneg a, sq_nonneg b]
+
+/-- Only the source and its two pure q-th derivatives on the unit square
+are needed. The convenient constant 2·3^q replaces the sharper √3·3^q. -/
+theorem coefficient_square_moment_bound {f : Plane → ℂ}
+    (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) (q : ℕ) {C : ℝ}
+    (hzero : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖f (x, y)‖ ≤ C)
+    (hfirst : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖xJet q f (x, y)‖ ≤ C)
+    (hsecond : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1,
+      ‖xJet q (swapFunction f) (x, y)‖ ≤ C)
+    (s : Finset Frequency) :
+    ∑ k ∈ s, (weight k ^ q * ‖coefficient f k‖) ^ 2 ≤
+      (2 * (3 : ℝ) ^ q * C) ^ 2 := by
+  have h0 := plane_coefficient_square_sum_le hf.continuous hp hzero s
+  have h1 := plane_coefficient_square_sum_le (xJet_smooth hf q).continuous
+    (xJet_periodic hp q) hfirst s
+  let e : Frequency ↪ Frequency := (Equiv.prodComm ℤ ℤ).toEmbedding
+  have h2' := plane_coefficient_square_sum_le
+    (xJet_smooth (swapFunction_smooth hf) q).continuous
+    (xJet_periodic (swapFunction_periodic hp) q) hsecond (s.map e)
+  have h2 : ∑ k ∈ s, ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2 ≤ C ^ 2 := by
+    rw [Finset.sum_map] at h2'
+    exact h2'
+  calc
+    _ ≤ ∑ k ∈ s, ((3 : ℝ) ^ q) ^ 2 *
+        (‖coefficient f k‖ ^ 2 + ‖coefficient (xJet q f) k‖ ^ 2 +
+          ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2) :=
+      Finset.sum_le_sum (fun k _ => coefficient_weighted_square_le hf hp q k)
+    _ = ((3 : ℝ) ^ q) ^ 2 *
+        ((∑ k ∈ s, ‖coefficient f k‖ ^ 2) +
+          (∑ k ∈ s, ‖coefficient (xJet q f) k‖ ^ 2) +
+          (∑ k ∈ s, ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2)) := by
+      simp only [Finset.mul_sum, Finset.sum_add_distrib]
+    _ ≤ ((3 : ℝ) ^ q) ^ 2 * (4 * C ^ 2) :=
+      mul_le_mul_of_nonneg_left (by linarith [sq_nonneg C]) (sq_nonneg _)
+    _ = _ := by ring
+
+/-- The actual seminorm now costs p+2 derivatives, not p+3.
+No quadratic bound is an additional hypothesis. -/
+theorem coefficient_seminorm_bound_two {f : Plane → ℂ}
+    (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) (p : ℕ) {C : ℝ}
+    (hzero : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖f (x, y)‖ ≤ C)
+    (hfirst : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖xJet (p + 2) f (x, y)‖ ≤ C)
+    (hsecond : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1,
+      ‖xJet (p + 2) (swapFunction f) (x, y)‖ ≤ C) :
+    coeffSeminorm p (coefficient f) ≤
+      (2 * (3 : ℝ) ^ (p + 2) * C) * Real.sqrt (∑' k : Frequency, (weight k ^ 4)⁻¹) := by
+  have hC : 0 ≤ C := (norm_nonneg _).trans (hzero 0 (by norm_num) 0 (by norm_num))
+  exact coefficient_seminorm_le_of_square_bound (coefficient f) p
+    (by positivity) (coefficient_square_moment_bound hf hp (p + 2) hzero hfirst hsecond)
+
+#print axioms exists_continuous_torus_lift
+#print axioms plane_coefficient_square_sum_le
+#print axioms first_frequency_moment_le_jet
+#print axioms coefficient_weighted_square_le
+#print axioms coefficient_square_moment_bound
+#print axioms coefficient_seminorm_bound_two
 
 end ProofAudit.ThreeDerivativeInverse
