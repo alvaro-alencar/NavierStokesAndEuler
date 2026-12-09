@@ -1,0 +1,58 @@
+name: Proof audit (isolated)
+on:
+  push:
+    branches: [research/proof-audit]
+    paths:
+      - 'audit/**'
+      - '.github/workflows/proof-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  laboratory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise the actual embedded laboratory script
+        run: node audit/lab/smoke-test.mjs
+      - name: Validate the SVG markup
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          for path in pathlib.Path("audit/assets").glob("*.svg"):
+              ET.parse(path)
+              print("Valid XML:", path)
+          PY
+  lean-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'true'
+          build-args: '+NavierStokes.SmoothFamilyTorusInverse'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Check the isolated candidate and its axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lake env lean -DwarningAsError=true audit/WeightInvThree.lean | tee audit-lean.log
+          if grep -E 'sorryAx|Lean\.ofReduceBool' audit-lean.log; then
+            echo "Disallowed axiom detected"
+            exit 1
+          fi
+      - name: Preserve checking log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-lean-check
+          path: audit-lean.log
+          if-no-files-found: ignore
