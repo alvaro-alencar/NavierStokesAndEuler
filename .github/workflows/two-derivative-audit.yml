@@ -5,6 +5,7 @@ on:
     paths:
       - 'audit/TwoDerivativeInverse.lean'
       - 'audit/SeparatedReciprocalSum.lean'
+      - 'audit/TwoDerivativeBall.lean'
       - '.github/workflows/two-derivative-audit.yml'
   workflow_dispatch:
 permissions:
@@ -31,8 +32,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake env lean -DwarningAsError=true audit/TwoDerivativeInverse.lean | tee two-derivative.log
-          lake env lean -DwarningAsError=true audit/SeparatedReciprocalSum.lean | tee -a two-derivative.log
+          mkdir -p .lake/build/lib/lean/audit
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/audit/TwoDerivativeInverse.olean audit/TwoDerivativeInverse.lean | tee two-derivative.log
+          lake env lean -DwarningAsError=true -o .lake/build/lib/lean/audit/SeparatedReciprocalSum.olean audit/SeparatedReciprocalSum.lean | tee -a two-derivative.log
+          lake env lean -DwarningAsError=true audit/TwoDerivativeBall.lean | tee -a two-derivative.log
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -43,6 +46,10 @@ jobs:
           expected.update('ProofAudit.SeparatedReciprocalSum.' + n for n in
                           ['summable_shifted_inv_sq', 'positive_separated_sum_bound',
                            'signed_separated_sum_bound', 'scaled_separated_sum_bound'])
+          expected.update('ProofAudit.TwoDerivativeBall.' + n for n in
+                          ['ball_reciprocal_sq_bound', 'shell_weighted_sq_bound',
+                           'dyadic_weighted_sq_bound', 'finite_weighted_sq_bound',
+                           'finite_multiplier_square_bound', 'inverse_coefficient_seminorm_two'])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           seen.update({name: set() for name in re.findall(r"'([^']+)' does not depend on any axioms", log)})
