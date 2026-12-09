@@ -172,7 +172,7 @@ Cada uma das duas séries unidimensionais $\sum_{n\in\mathbb Z}(1+|n|)^{-3/2}$ c
 
 A primeira tentativa está em [audit/WeightInvThree.lean](WeightInvThree.lean): contém a somabilidade unidimensional, a desigualdade produto, o majorante bidimensional e um candidato para a estimativa de seminorma dos coeficientes com perda 3, reaproveitando a estimativa polinomial original.
 
-**Estado da implementação:** candidato escrito, não compilado. Nenhum arquivo original foi modificado e nenhuma afirmação de validação pelo kernel do Lean é feita.
+**Estado da implementação:** os dois lemas da Etapa I foram aceitos pelo Lean 4.34.0-rc2 no [workflow #2](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48219769373), no commit d66f2911. Ambos dependem exclusivamente de propext, Classical.choice e Quot.sound. A Etapa II foi escrita separadamente no mesmo arquivo e ainda requer sua própria validação.
 
 ### 4.5. Como isso pode produzir a perda de quatro derivadas?
 
@@ -182,7 +182,7 @@ $$
 w^n\,w^l\,w^{-n-l-3}=w^{-3}.
 $$
 
-Para $l=1$, obtemos a perda proposta $n+4$. Falta transportar essa prova para a estimativa completa de jatos das famílias paramétricas, verificando que os operadores de derivação usados na indução preservam os limites requeridos.
+Para $l=1$, obtemos a perda proposta $n+4$. A Etapa II transporta essa prova para a estimativa completa de jatos das famílias paramétricas, reutilizando a indução original com um novo majorante. O código está escrito; falta verificar sua elaboração pelo Lean.
 
 | Passagem no código | Próxima ação |
 |---|---|
@@ -228,8 +228,8 @@ O código separa duas tarefas que não devem ser confundidas:
 | Compatibilidade das escalas e energia do núcleo | derivação algébrica verificada |
 | Discrepância quantitativa entre PDF e Lean (NS-001) | localizada no código |
 | Prova por camadas e por produto para o majorante | demonstrada neste caderno |
-| Lemas Lean candidatos | escritos; compilação pendente |
-| Redução completa de perda para famílias paramétricas | pendente |
+| Lemas Lean da Etapa I | compilados; axiomas permitidos confirmados |
+| Redução completa de perda para famílias paramétricas | variante com n+4 escrita; CI pendente |
 | Auditoria de pressão e ciclos | pendente |
 | Certificação dos teoremas C e D nesta branch | não executada |
 
@@ -262,3 +262,48 @@ A pesquisa progride separando três níveis: intuição, prova matemática e ver
 - **Próximo marco:** obter uma compilação real do candidato, corrigir erros de elaboração se houver, e somente depois transportar a estimativa de perda 3 para os jatos paramétricos. As provas originais e o desafio Comparator permanecem intactos.
 
 [Consultar GitHub Actions](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions).
+
+## 9. Marco formal: Etapa I validada; Etapa II implementada
+
+**9 de dezembro de 2026.** A execução [#2 do GitHub Actions](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48219769373) foi conferida diretamente, inclusive os logs dos dois jobs. Commit: d66f29114a888ea5c71443703d891709b0332129.
+
+~~~text
+Lean (version 4.34.0-rc2, x86_64-unknown-linux-gnu, ...)
+Build completed successfully (3006 jobs).
+'ProofAudit.WeightInvThree.summable_weight_inv_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ProofAudit.WeightInvThree.coefficient_seminorm_bound_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+~~~
+
+Os dois jobs concluíram com sucesso. O job do laboratório também executou a suíte Node e confirmou XML válido nos três diagramas. Isso encerra a Etapa I: o majorante e a estimativa de seminorma deixaram de ser candidatos não compilados. O Comparator integral não foi executado.
+
+### 9.1. A propagação da melhoria (Etapa II)
+
+Em [WeightInvThree.lean](WeightInvThree.lean), a nova namespace **ProofAudit.FourDerivativeInverse** adapta o argumento original das linhas 688–875 de SmoothFamilyTorusInverse.lean. A função inversa é exatamente a mesma; somente o orçamento quantitativo de derivadas e as constantes de estimativa mudam.
+
+Se $n$ é o número de derivadas da saída e $l$ a ordem de crescimento do multiplicador, a afirmação é controlar os jatos até $n$ por jatos da entrada até $n+l+3$.
+
+- **Base $n=0$:** a seminorma de Fourier validada na Etapa I fornece o limite com $l+3$ derivadas.
+- **Passo em uma direção paramétrica:** derivar a fonte gasta uma derivada. A ordem $l$ do multiplicador permanece a mesma. O orçamento para o problema reduzido é $n+l+3$; o problema de ordem $n+1$ dispõe de $(n+1)+l+3$.
+- **Passo em uma direção do toro:** a derivada multiplica os coeficientes de Fourier por uma frequência, de modo que a ordem do multiplicador sobe de $l$ para $l+1$. O orçamento torna-se $n+(l+1)+3$, igual ao disponível.
+- **Jatos mistos:** a decomposição original em uma base finita de direções paramétricas e duas direções do toro, seguida das desigualdades de norma, reúne os dois casos. A constante recursiva depende de $n,l$ e do espaço de parâmetros, não da fonte nem do conjunto de parâmetros.
+
+Por isso, as duas ramificações da indução são compatíveis com uma derivada a menos em todos os níveis:
+
+$$
+\underbrace{n+l+3}_{\text{ordem reduzida}}+1
+=\underbrace{(n+1)+l+3}_{\text{orçamento do próximo jato}}
+=n+(l+1)+3.
+$$
+
+Para a inversão direcional, $l=1$. Portanto, a nova declaração candidata é:
+
+~~~lean
+theorem inverse_finiteJets_four (d : Direction) (n : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Source P) (S : Set P) (C : ℝ),
+      ContDiff ℝ ∞ f → Periodic f → 0 ≤ C →
+      JetBound f S (n + 4) C → JetBound (inverse d f) S n (K * C)
+~~~
+
+As hipóteses da versão original permanecem, exceto pela redução da ordem requerida no JetBound de $n+5$ para $n+4$. O teorema ainda **não está validado nesta revisão**; as quatro novas declarações de inspeção de axiomas foram adicionadas ao arquivo. Após uma execução bem-sucedida, poderemos distinguir a melhoria formal do Lema 8.6 de uma refatoração integrada a todos os chamadores.
+
+**Decisão de engenharia:** manter a versão original e a nova lado a lado nesta branch até a validação. Não alterar a biblioteca principal nem o enunciado do desafio.

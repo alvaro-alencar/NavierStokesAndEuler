@@ -4,7 +4,7 @@
 
 - [Caderno didático em português](CADERNO.md): narrativa matemática, figuras, provas elementares e mapa do código.
 - [Laboratório interativo (HTML offline)](lab/index.html): baixe e abra no navegador. O visualizador do GitHub não executa JavaScript.
-- [Primeiro candidato Lean](WeightInvThree.lean): majorante de Fourier com expoente 3 e estimativa de seminorma; **ainda não compilado**.
+- [Primeiro candidato Lean](WeightInvThree.lean): majorante e seminorma verificados no [run #2](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48219769373); variante completa de quatro derivadas aguardando nova compilação.
 - [Entrada de auditoria dos axiomas](ProofAudit.lean).
 
 Os arquivos originais permanecem inalterados.
@@ -50,10 +50,14 @@ Start with [ActualIterationLedger](../NavierStokes/ActualIterationLedger.lean), 
 - Each mathematical claim is tied to source locations and reproducible evidence.
 - A failed build or unverified candidate remains marked as such; no claimed refutation or validation by inspection alone.
 
-Current status: source inspection, paper-to-code mapping, a didactic notebook, an offline interactive lab, and an isolated Lean candidate are recorded. Lean and Comparator have not been executed in this session. No core theorem has been changed.
+Current status: source inspection, paper-to-code mapping, a didactic notebook, an offline interactive lab, and an isolated Lean candidate are recorded. The Stage I Lean candidate passed on run 48219769373; the new Stage II candidate is pending. Comparator has not been executed. No core theorem has been changed.
 
 ## Automated checks / Testes automatizados
 
-- [Workflow isolado](../.github/workflows/proof-audit.yml): runs the interactive lab smoke test, validates SVG XML, and checks the isolated Lean candidate. Initial run not yet observed; fork Actions may need enabling.
-- [Lab smoke test](lab/smoke-test.mjs): run with `node audit/lab/smoke-test.mjs`. The actual embedded JavaScript passed eight equivalent checks with a minimal DOM. This is not a full browser-rendering test.
+- [Workflow isolado](../.github/workflows/proof-audit.yml): runs the interactive lab smoke test, validates SVG XML, and checks the isolated Lean candidate. Run 48219769373 completed successfully for both jobs at commit d66f2911. The expanded Stage II is awaiting CI.
+- [Lab smoke test](lab/smoke-test.mjs): run with `node audit/lab/smoke-test.mjs`. The actual embedded JavaScript passed eight equivalent checks with a minimal DOM; the committed Node smoke test also passed in CI. This is not a full browser-rendering test.
 - See the [verification log](CADERNO.md#8-registro-de-verificações-iniciais). The original Comparator challenge has not been executed.
+
+## Stage II: full joint jet estimate
+
+The same isolated file now includes `ProofAudit.FourDerivativeInverse.inverse_finiteJets_four`, a candidate with the same statement as the original `inverse_finiteJets` except for `n + 4` replacing `n + 5`. The implementation adapts the original joint-jet induction, retains the same inverse, and is not yet compiler-verified. See [the proof narrative and verification record](CADERNO.md#9-marco-formal-etapa-i-validada-etapa-ii-implementada).
