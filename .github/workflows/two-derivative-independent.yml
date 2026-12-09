@@ -1,0 +1,129 @@
+name: Independent two-derivative theorem audit
+on:
+  push:
+    branches: [research/two-derivative-integration]
+    paths:
+      - 'NavierStokes/**'
+      - '.github/workflows/two-derivative-independent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: proof
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Zouuup/landrun
+          ref: 573aa723afb16bb1da2dbe24fc00df46cd0ad13b
+          path: landrun
+      - uses: actions/checkout@v4
+        with:
+          repository: ammkrn/nanoda_lib
+          ref: 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          path: nanoda
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Build genuine Landrun sandbox
+        working-directory: landrun
+        run: go build -o landrun cmd/landrun/main.go
+      - name: Build independent Nanoda kernel
+        working-directory: nanoda
+        run: cargo build --release
+      - name: Verify pinned challenge dependencies and construct separate reference
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=6b4659ed7fc2ddac69dd90e3ce8a3acc5190d748
+          git diff --exit-code "$BASE" HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+          # Compare every local module transitively imported by the reference
+          # with the audited three-derivative baseline. Do not import the
+          # new solution, or compile it outside the Comparator sandbox.
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          base = "6b4659ed7fc2ddac69dd90e3ce8a3acc5190d748"
+          pending = ["NavierStokes.SmoothFamilyTorusInverse"]
+          seen = set()
+          while pending:
+              name = pending.pop()
+              if name in seen:
+                  continue
+              seen.add(name)
+              p = pathlib.Path(name.replace(".", "/") + ".lean")
+              if not p.exists():
+                  assert not name.startswith(("NavierStokes", "ComparatorChallenges", "Euler")), name
+                  continue
+              old = subprocess.check_output(["git", "show", base + ":" + str(p)])
+              assert p.read_bytes() == old, ("Changed reference dependency", str(p))
+              for line in old.decode().splitlines():
+                  if re.match(r"^\s*import\s+", line):
+                      pending.extend(line.strip().split()[1:])
+          print("Reference dependency closure checked against baseline:", len(seen))
+          PY
+          cat > NavierStokes/TwoDerivative/IndependentChallenge.lean <<'LEAN'
+          import NavierStokes.SmoothFamilyTorusInverse
+
+          noncomputable section
+          namespace NavierStokes.SmoothFamilyTorusInverse
+          open Set TorusInverse
+          open scoped ContDiff
+          variable {P : Type} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+
+          /-- Trusted reference statement. The intentional placeholder is
+          confined to this generated challenge, never to the solution. -/
+          theorem inverse_finiteJets_two (d : Direction) (n : ℕ) :
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Source P) (S : Set P) (C : ℝ),
+                ContDiff ℝ ∞ f → Periodic f → 0 ≤ C →
+                JetBound f S (n + 2) C → JetBound (inverse d f) S n (K * C) := by
+            sorry
+          end NavierStokes.SmoothFamilyTorusInverse
+          LEAN
+          cat > audit/TwoDerivativeIndependent.json <<'JSON'
+          {
+            "challenge_module": "NavierStokes.TwoDerivative.IndependentChallenge",
+            "solution_module": "NavierStokes.TwoDerivative.TwoDerivativeJets",
+            "enable_nanoda": true,
+            "theorem_names": ["NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_two"],
+            "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+          }
+          JSON
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proof
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Build pinned Comparator and exporter (not the solution)
+        working-directory: proof
+        run: |
+          set -euo pipefail
+          lake build lean4export comparator
+          test -x .lake/packages/lean4export/.lake/build/bin/lean4export
+          test -x .lake/packages/Comparator/.lake/build/bin/comparator
+      - name: Independently replay the new finite-jet theorem
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/nanoda/target/release:$GITHUB_WORKSPACE/landrun:$PWD/.lake/packages/lean4export/.lake/build/bin:$PATH"
+          command -v landrun
+          command -v nanoda_bin
+          command -v lean4export
+          systemd-run --user --wait --pipe --property=RestrictAddressFamilies=~AF_UNIX --working-directory="$PWD" -E "PATH=$PATH" -- bash -c 'lake exe comparator audit/TwoDerivativeIndependent.json' 2>&1 | tee two-derivative-independent.log
+      - name: Preserve independent audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: two-derivative-independent
+          path: proof/two-derivative-independent.log
+          if-no-files-found: ignore
