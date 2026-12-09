@@ -111,7 +111,11 @@ The new constants and proof names are isolated. The induction uses the
 same parameter and torus derivative operators. Only the base majorant
 and the resulting loss are changed. No extra assumptions on the source,
 parameter set, direction, or multiplier are introduced.
-This second-stage candidate awaits its own Lean check.
+Stage II audit: run 48220439523 failed at multiplierJetConstantThree_nonneg.
+The base case now proves nonnegativity of the infinite sum term by term,
+using weight_pos, pow_nonneg, inv_nonneg, and tsum_nonneg. No theorem
+statement is changed. A fresh clean check is required; the failed run
+contained sorryAx in the two downstream declarations.
 -/
 
 namespace ProofAudit.FourDerivativeInverse
@@ -156,7 +160,10 @@ noncomputable def multiplierJetConstantThree : ℕ → ℕ → ℝ
 
 theorem multiplierJetConstantThree_nonneg (n l : ℕ) : 0 ≤ multiplierJetConstantThree (P := P) n l := by
   induction n generalizing l with
-  | zero => unfold multiplierJetConstantThree; positivity
+  | zero =>
+      rw [multiplierJetConstantThree]
+      exact mul_nonneg (by positivity)
+        (tsum_nonneg fun k => inv_nonneg.mpr (pow_nonneg (weight_pos k).le 3))
   | succ n ih =>
       rw [multiplierJetConstantThree]
       exact add_nonneg (mul_nonneg (Finset.sum_nonneg fun i hi => by positivity) (ih l))
