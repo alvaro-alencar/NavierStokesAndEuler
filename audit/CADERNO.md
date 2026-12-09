@@ -420,3 +420,10 @@ No [commit 51f1c8e](https://github.com/alvaro-alencar/NavierStokesAndEuler/commi
 A próxima etapa é reutilizar a indução de jatos validada na Etapa II, trocando seu caso base pela nova estimativa e o orçamento n+l+3 por n+l+2. Para a inversão direcional l=1, isso daria n+3. A formalização dos jatos, sua integração e a verificação integral pelo Comparator permanecem pendentes.
 
 [Acompanhar a compilação 48292338529](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48292338529).
+
+
+### 10.7. Primeira compilação da ponte e reparo algébrico (09/12/2026)
+
+Na [execução 48292338529](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48292338529), os logs confirmaram três novas declarações sem sorryAx e somente com propext, Classical.choice e Quot.sound: `exists_continuous_torus_lift`, `plane_coefficient_square_sum_le` e `first_frequency_moment_le_jet`. Os três auxiliares anteriores e a estimativa de quatro derivadas também passaram novamente. A compilação global falhou: os outros três resultados ainda não estão certificados.
+
+Os seis erros nas linhas 209–230 vieram da ordem das obrigações geradas pela tática apply: a desigualdade de quadrados apareceu antes da desigualdade de momentos. O sétimo erro, na linha 262, foi a fatoração da soma finita. O [reparo 83d607c](https://github.com/alvaro-alencar/NavierStokesAndEuler/commit/83d607c912e561f5d5e42d59df8301b293f2cbe3) usa refine com dois argumentos explícitos e reescritas dirigidas das somas. Nenhuma hipótese ou enunciado foi alterado. A nova compilação permanece sujeita a confirmação. [Execução 48295653099](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48295653099).
