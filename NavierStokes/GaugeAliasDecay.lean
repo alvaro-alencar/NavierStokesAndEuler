@@ -44,13 +44,32 @@ theorem familyInverse_finiteJets_fiber_three (d : Direction) (a b : ℝ) (m : �
   rw [norm_iteratedFDeriv_fromProduct]
   exact hout j hj (z.1, z.2.1) ⟨hz.1, Set.mem_singleton_iff.mpr hz.2⟩ z.2.2
 
+/-- Sharper estimate with two joint derivatives of loss. -/
+theorem familyInverse_finiteJets_fiber_two (d : Direction) (a b : ℝ) (m : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), ContDiff ℝ ∞ f →
+      SmoothFamilyTorusInverse.Periodic (toProduct f) → ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 2) f (fiberShell a b s) C →
+      FiniteJetBound m (familyInverse d f) (fiberShell a b s) (K * C) := by
+  obtain ⟨K, hK, hb⟩ := SmoothFamilyTorusInverse.inverse_finiteJets_two (P := ℝ × S) d m
+  refine ⟨K, hK, ?_⟩
+  intro f hf hp C hC s hsource
+  have hin : SmoothFamilyTorusInverse.JetBound (toProduct f) (Icc a b ×ˢ {s}) (m + 2) C := by
+    intro j hj p hpA Y
+    rw [norm_iteratedFDeriv_toProduct]
+    exact hsource j hj (p.1, (p.2, Y)) ⟨hpA.1, Set.mem_singleton_iff.mp hpA.2⟩
+  have hout := hb (toProduct f) (Icc a b ×ˢ {s}) C (toProduct_smooth hf) hp hC hin
+  intro j hj z hz
+  change ‖iteratedFDeriv ℝ j (fromProduct (SmoothFamilyTorusInverse.inverse d (toProduct f))) z‖ ≤ _
+  rw [norm_iteratedFDeriv_fromProduct]
+  exact hout j hj (z.1, z.2.1) ⟨hz.1, Set.mem_singleton_iff.mpr hz.2⟩ z.2.2
+
 /-- Compatibility estimate at the former five-derivative budget. -/
 theorem familyInverse_finiteJets_fiber (d : Direction) (a b : ℝ) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), ContDiff ℝ ∞ f →
       SmoothFamilyTorusInverse.Periodic (toProduct f) → ∀ C : ℝ, 0 ≤ C → ∀ s : S,
       FiniteJetBound (m + 5) f (fiberShell a b s) C →
       FiniteJetBound m (familyInverse d f) (fiberShell a b s) (K * C) := by
-  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets_fiber_three (S := S) d a b m
+  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets_fiber_two (S := S) d a b m
   refine ⟨K, hK, ?_⟩
   intro f hf hp C hC s hsource
   apply hb f hf hp C hC s
