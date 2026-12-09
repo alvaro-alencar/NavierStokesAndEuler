@@ -97,7 +97,7 @@ A estratégia é construir um vórtice de base, representar seu desbalanceamento
 |---|---|---|
 | pp. 24–45 | Teorema 4.6: perfis e cone de tensões | diretório [NavierStokes](../NavierStokes) |
 | pp. 45–62 | Proposição 5.5: campo de base | [ActualBaseResidual.lean](../NavierStokes/ActualBaseResidual.lean) |
-| pp. 73–88 | Proposição 7.5: covariância das ondas | [ActualPrimary](../NavierStokes/ActualPrimary.lean) |
+| pp. 73–88 | Proposição 7.5: covariância das ondas | [ActualPrimaryCovariance.lean](../NavierStokes/ActualPrimaryCovariance.lean) |
 | pp. 88–100 | Lema 8.6: inversão auxiliar | [SmoothFamilyTorusInverse.lean](../NavierStokes/SmoothFamilyTorusInverse.lean#L865) |
 | pp. 100–116 | Proposição 9.6: ciclo e somação | [ActualCyclePreservation.lean](../NavierStokes/ActualCyclePreservation.lean#L817), [ActualCycleResidualBounds.lean](../NavierStokes/ActualCycleResidualBounds.lean) |
 | pp. 116–126 | extensão da força, energia e unicidade | [R3/PressureFlux.lean](../NavierStokes/R3/PressureFlux.lean), [ComparatorSolution.lean](../NavierStokes/ComparatorSolution.lean) |
@@ -240,7 +240,7 @@ git clone https://github.com/alvaro-alencar/NavierStokesAndEuler.git
 cd NavierStokesAndEuler
 git checkout research/proof-audit
 lake exe cache get
-lake build NavierStokes.SmoothFamilyTorusInverse
+lake build +NavierStokes.SmoothFamilyTorusInverse
 lake env lean audit/WeightInvThree.lean
 # Para a auditoria integral, com os módulos necessários já compilados:
 lake build NavierStokes ComparatorChallenges
