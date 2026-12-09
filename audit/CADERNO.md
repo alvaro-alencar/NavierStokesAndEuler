@@ -253,3 +253,12 @@ A ferramenta Comparator exige dependências externas listadas no [README origina
 **Laboratório:** o GitHub renderiza Markdown, equações e SVGs, mas não executa JavaScript dos arquivos HTML no visualizador do repositório. Para usar o laboratório, baixe [index.html](lab/index.html) pelo botão de download do GitHub e abra no navegador, ou abra o arquivo após clonar a branch. Ele funciona offline, sem dependências. Não foi implantado no GitHub Pages.
 
 A pesquisa progride separando três níveis: intuição, prova matemática e verificação formal. Cada novo resultado deve deixar claro em qual nível está.
+
+## 8. Registro de verificações iniciais
+
+- **Laboratório:** o JavaScript gravado em `audit/lab/index.html` (blob `4500c44acf4ccba70fe2620436f987bf262eb82c`) foi executado contra um DOM mínimo em um ambiente JavaScript. Passaram oito verificações: contagem inicial da camada, limiar da iteração, tendências opostas de velocidade e energia, quantidade de pontos desenhados, ausência de limite de cauda em p=2, limite de cauda em p=3, expoente negativo antes do ganho e expoente positivo sem perda. Isso é um teste funcional, não uma revisão visual em navegador.
+- **Reprodução:** o arquivo [smoke-test.mjs](lab/smoke-test.mjs) contém uma suíte equivalente que pode ser executada com `node audit/lab/smoke-test.mjs`. O teste do arquivo Node ainda não foi executado separadamente neste ambiente.
+- **CI:** [workflow de auditoria isolada](../.github/workflows/proof-audit.yml) configurado somente para esta branch. O job do laboratório testa a interação e o XML das figuras; o job Lean compila a dependência mínima, verifica o lema candidato e registra a lista de axiomas. A execução inicial ainda não apareceu na consulta ao GitHub Actions. Por ser um fork, pode ser necessário habilitar Actions na interface do GitHub. Nenhuma aprovação de CI ou certificação pelo Comparator foi registrada.
+- **Próximo marco:** obter uma compilação real do candidato, corrigir erros de elaboração se houver, e somente depois transportar a estimativa de perda 3 para os jatos paramétricos. As provas originais e o desafio Comparator permanecem intactos.
+
+[Consultar GitHub Actions](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions).

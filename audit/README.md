@@ -51,3 +51,9 @@ Start with [ActualIterationLedger](../NavierStokes/ActualIterationLedger.lean), 
 - A failed build or unverified candidate remains marked as such; no claimed refutation or validation by inspection alone.
 
 Current status: source inspection, paper-to-code mapping, a didactic notebook, an offline interactive lab, and an isolated Lean candidate are recorded. Lean and Comparator have not been executed in this session. No core theorem has been changed.
+
+## Automated checks / Testes automatizados
+
+- [Workflow isolado](../.github/workflows/proof-audit.yml): runs the interactive lab smoke test, validates SVG XML, and checks the isolated Lean candidate. Initial run not yet observed; fork Actions may need enabling.
+- [Lab smoke test](lab/smoke-test.mjs): run with `node audit/lab/smoke-test.mjs`. The actual embedded JavaScript passed eight equivalent checks with a minimal DOM. This is not a full browser-rendering test.
+- See the [verification log](CADERNO.md#8-registro-de-verificações-iniciais). The original Comparator challenge has not been executed.
