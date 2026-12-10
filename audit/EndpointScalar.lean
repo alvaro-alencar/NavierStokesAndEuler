@@ -84,8 +84,10 @@ theorem momentBudget_of_finiteJets {f : ParametricTorusInverse.Source}
     (ParametricTorusInverse.parameterJet_smooth hf q)
     (ParametricTorusInverse.parameterJet_periodic hp q) r hjet t ht s
   have he : (2 * (3 : ℝ) ^ r * C) ≤ 2 * (3 : ℝ) ^ n * C := by
-    gcongr
-    omega
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left
+        (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 3) (show r ≤ n by omega))
+        (by norm_num : (0 : ℝ) ≤ 2)) hC
   exact hh.trans (pow_le_pow_left₀ (by positivity) he 2)
 
 noncomputable def oscCoeff (d : Direction) (M a b : ℝ)
@@ -168,6 +170,7 @@ theorem high_shell_integral_bound (d : Direction) (M H R : ℝ)
   have hnear : ∑ k ∈ near, ‖oscCoeff d M a b f k‖ ≤
       (8 * B * H⁻¹ * (R ^ r)⁻¹) * (b - a) := by
     simpa only [oscCoeff, pow_zero, one_mul] using hn
+  have hRp : 0 < R := hH.trans_le hR
   have hfpoint (t : ℝ) (ht : t ∈ Icc a b) :
       ∑ k ∈ far, |symbol d k|⁻¹ ^ 1 *
         ‖ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet 1 f) t k‖ ≤
@@ -229,7 +232,8 @@ theorem finite_oscCoeff_endpoint (d : Direction) (M H : ℝ)
     have hG := high_shell_geometric H ((1 + ‖omega⁻¹‖) * B * (b - a))
       hH (by positivity) j r hr
     apply h.trans
-    convert hG using 1 <;> dsimp [C] <;> ring
+    dsimp [C]
+    convert hG using 1 <;> ring
   have hh := all_frequency_sum_uniform (fun k => ‖oscCoeff d M a b f k‖)
     H C D hH hC hball hshell s hz
   exact hh.trans_eq (by dsimp [C, D]; ring)
