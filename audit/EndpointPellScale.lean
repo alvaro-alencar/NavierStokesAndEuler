@@ -61,7 +61,7 @@ theorem resonanceM_pow_lower (d : Direction) (n p : ℕ) (hn : 0 < n) :
 growth W^(m+2p-1) and W^m, no uniform inverse-frequency gain M^-p is possible.
 Here the two jet comparisons are premises, not claimed analytic results. -/
 theorem no_uniform_smaller_budget_of_growth (d : Direction) (m p : ℕ)
-    (hp : 0 < p) {A B K : ℝ} (hA : 0 ≤ A) (hB : 0 < B) (hK : 0 ≤ K)
+    (hp : 0 < p) {A B K : ℝ} (_hA : 0 ≤ A) (hB : 0 < B) (_hK : 0 ≤ K)
     (h : ∀ n : ℕ, 0 < n →
       B * weight (pellFrequency d n) ^ m ≤
         K * A * weight (pellFrequency d n) ^ (m + 2 * p - 1) *

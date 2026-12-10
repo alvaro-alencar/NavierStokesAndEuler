@@ -93,8 +93,8 @@ theorem translatedTerm_integral_norm_summable (d : Direction) (M : ℝ)
         intervalIntegral.integral_mono_on hab
           ((translatedTerm_continuous d M hf z k).norm.intervalIntegrable a b)
           (continuous_const.intervalIntegrable a b) (hpoint k)
-      _ = _ := by rw [intervalIntegral.integral_const, smul_eq_mul]; ring
-  · exact SmoothFourierData.summable_weight_inv_four.mul_left _
+      _ = _ := by rw [intervalIntegral.integral_const, smul_eq_mul]
+  · exact (SmoothFourierData.summable_weight_inv_four.mul_left C).mul_left (b-a)
 
 /-- Reconstruction uses the actual Fourier coefficients, with both the
 summability and the interchange of summation and integration proved. -/
