@@ -38,8 +38,8 @@ theorem bin_injOn {ι : Type*} (s : Finset ι) (f : ι → ℝ)
   have hlt : |f i - f j| < δ := by
     apply abs_lt.mpr
     constructor
-    · linarith [bin_lower f hδ i (hlo i hi), bin_upper f hδ j]
-    · linarith [bin_lower f hδ j (hlo j hj), bin_upper f hδ i]
+    · linarith [bin_lower f hδ i (hlo i hi), bin_upper f (T := T) hδ j]
+    · linarith [bin_lower f hδ j (hlo j hj), bin_upper f (T := T) hδ i]
   exact (not_lt_of_ge (hsep i hi j hj hne)) hlt
 
 /-- Packing bound on one sign of the symbol. -/
@@ -133,7 +133,7 @@ theorem positive_separated_tail_le {ι : Type*} (s : Finset ι) (f : ι → ℝ)
       apply inv_anti₀ (by positivity)
       exact pow_le_pow_left₀ (by positivity) (bin_lower f hδ i (hlo i hi)) 2
     _ = ∑ n ∈ s.image b, ((T + δ * (n : ℝ)) ^ 2)⁻¹ :=
-      (Finset.sum_image hinj).symm
+      (Finset.sum_image (f := fun n : ℕ => ((T + δ * (n : ℝ)) ^ 2)⁻¹) hinj).symm
     _ ≤ _ := shifted_inverse_square_finset_le T δ hT hδ (s.image b)
 
 end ProofAudit.EndpointOscillatory
