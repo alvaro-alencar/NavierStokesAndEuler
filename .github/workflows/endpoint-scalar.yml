@@ -33,9 +33,10 @@ jobs:
           set -euo pipefail
           lake env bash -c '
             set -euo pipefail
-            export LEAN_PATH="$PWD:$LEAN_PATH"
-            lean --root="$PWD" -DwarningAsError=true -o audit/EndpointOscillatory.olean audit/EndpointOscillatory.lean
-            lean --root="$PWD" -DwarningAsError=true -o audit/EndpointDyadic.olean audit/EndpointDyadic.lean
+            mkdir -p "$PWD/.lake/build/lib/lean/audit"
+            export LEAN_PATH="$LEAN_PATH:$PWD/.lake/build/lib/lean"
+            lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointOscillatory.olean audit/EndpointOscillatory.lean
+            lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointDyadic.olean audit/EndpointDyadic.lean
             lean --root="$PWD" -DwarningAsError=true audit/EndpointScalar.lean 2>&1 | tee endpoint-scalar.log
           '
           python3 - <<'PY'
