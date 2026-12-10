@@ -1,4 +1,6 @@
 import NavierStokes.TwoDerivative.TwoDerivativeBall
+import NavierStokes.RadialAlias
+import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
 # Packing and reciprocal tails for the endpoint oscillatory estimate
@@ -330,7 +332,9 @@ theorem ball_reciprocal_power_square_bound (d : Direction) (s : Finset Frequency
       apply Finset.sum_congr rfl
       intro k hk
       rw [show |symbol d k|⁻¹ ^ (q + 1) = |symbol d k|⁻¹ ^ q * |symbol d k|⁻¹ from pow_succ _ _]
-      rw [mul_pow, ← inv_pow, sq_abs]
+      have he : (|symbol d k|⁻¹ : ℝ) ^ 2 = (symbol d k ^ 2)⁻¹ := by
+        rw [← inv_pow, sq_abs]
+      rw [mul_pow, he]
     _ ≤ ∑ k ∈ s, ((6 * R) ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
       apply Finset.sum_le_sum
       intro k hk
@@ -506,6 +510,128 @@ theorem high_shell_sum_le (H B : ℝ) (hH : 0 < H) (hB : 0 ≤ B)
       mul_le_mul_of_nonneg_left (geometric_half_range_le_two n) (by positivity)
     _ = _ := by ring
 
+
+/-! ## Actual one-dimensional oscillatory integrals
+
+The parameter c is the complex phase slope, in applications
+c = omega * (M : ℂ) * (symbol d k : ℂ).
+The integrations are genuine Bochner interval integrals.
+-/
+
+section Oscillatory
+
+open Set MeasureTheory
+open scoped Interval ContDiff
+
+noncomputable def oscKernel (c : ℂ) (t : ℝ) : ℂ :=
+  Complex.exp ((t : ℂ) * c)
+
+noncomputable def oscIntegral (a b : ℝ) (c : ℂ) (g : ℝ → ℂ) : ℂ :=
+  ∫ t in a..b, g t * oscKernel c t
+
+theorem oscKernel_continuous (c : ℂ) : Continuous (oscKernel c) :=
+  Complex.continuous_exp.comp (Complex.continuous_ofReal.mul continuous_const)
+
+theorem oscKernel_hasDerivAt (c : ℂ) (t : ℝ) :
+    HasDerivAt (oscKernel c) (oscKernel c t * c) t := by
+  have h : HasDerivAt (fun x : ℝ => (x : ℂ)) 1 t := by
+    simpa only [id_eq, Complex.ofReal_one] using (hasDerivAt_id t).ofReal_comp
+  simpa only [oscKernel, one_mul] using (h.mul_const c).cexp
+
+theorem oscKernel_norm (c : ℂ) (hc : c.re = 0) (t : ℝ) :
+    ‖oscKernel c t‖ = 1 := by
+  rw [oscKernel, Complex.norm_exp]
+  simp [Complex.mul_re, hc]
+
+theorem oscIntegral_ibp_once {a b : ℝ} {c : ℂ} {g g' : ℝ → ℂ}
+    (hc : c ≠ 0) (hg : ∀ t, HasDerivAt g (g' t) t)
+    (hg' : Continuous g') (ha : g a = 0) (hb : g b = 0) :
+    oscIntegral a b c g = -c⁻¹ * oscIntegral a b c g' := by
+  have hg0 : Continuous g :=
+    continuous_iff_continuousAt.mpr (fun t => (hg t).continuousAt)
+  have hk := oscKernel_continuous c
+  have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => (hg t).mul (oscKernel_hasDerivAt c t))
+    (((hg'.mul hk).add (hg0.mul (hk.mul continuous_const))).intervalIntegrable a b)
+  rw [ha, hb, zero_mul, zero_mul, sub_zero] at hFTC
+  rw [intervalIntegral.integral_add ((hg'.mul hk).intervalIntegrable a b)
+    ((hg0.mul (hk.mul continuous_const)).intervalIntegrable a b)] at hFTC
+  have he : (fun t => g t * (oscKernel c t * c)) =
+      fun t => c * (g t * oscKernel c t) := by
+    funext t
+    ring
+  rw [he, intervalIntegral.integral_const_mul] at hFTC
+  change oscIntegral a b c g' + c * oscIntegral a b c g = 0 at hFTC
+  have hsum : c * oscIntegral a b c g = -oscIntegral a b c g' :=
+    eq_neg_of_add_eq_zero_left hFTC
+  calc
+    oscIntegral a b c g = c⁻¹ * (c * oscIntegral a b c g) := by
+      rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
+    _ = _ := by rw [hsum, mul_neg, neg_mul]
+
+noncomputable def lineJet (g : ℝ → ℂ) : ℕ → ℝ → ℂ
+  | 0 => g
+  | n + 1 => deriv (lineJet g n)
+
+theorem lineJet_smooth {g : ℝ → ℂ} (hg : ContDiff ℝ ∞ g) (n : ℕ) :
+    ContDiff ℝ ∞ (lineJet g n) := by
+  induction n with
+  | zero => exact hg
+  | succ n ih =>
+    exact (contDiff_infty_iff_deriv.mp ih).2
+
+/-- The exact repeated identity. The boundary premise is explicit, and
+will be discharged for the actual Fourier coefficient curves. -/
+theorem oscIntegral_ibp {a b : ℝ} {c : ℂ} {g : ℝ → ℂ}
+    (hc : c ≠ 0) (hg : ContDiff ℝ ∞ g) (q : ℕ)
+    (hboundary : ∀ j < q, lineJet g j a = 0 ∧ lineJet g j b = 0) :
+    oscIntegral a b c g = (-c⁻¹) ^ q * oscIntegral a b c (lineJet g q) := by
+  induction q with
+  | zero => simp [lineJet]
+  | succ q ih =>
+    have hprev := ih (fun j hj => hboundary j (Nat.lt_trans hj (Nat.lt_succ_self q)))
+    have hsm := lineJet_smooth hg q
+    have hb := hboundary q (Nat.lt_succ_self q)
+    have hs := oscIntegral_ibp_once hc
+      (fun t => (hsm.differentiable (by simp) t).hasDerivAt)
+      ((contDiff_infty_iff_deriv.mp hsm).2.continuous) hb.1 hb.2
+    change oscIntegral a b c (lineJet g q) =
+      -c⁻¹ * oscIntegral a b c (lineJet g (q + 1)) at hs
+    rw [hprev, hs, pow_succ, mul_assoc]
+
+theorem oscIntegral_norm_le_integral_norm {a b : ℝ} (hab : a ≤ b)
+    (c : ℂ) (hc : c.re = 0) (g : ℝ → ℂ) :
+    ‖oscIntegral a b c g‖ ≤ ∫ t in a..b, ‖g t‖ := by
+  unfold oscIntegral
+  have h := intervalIntegral.norm_integral_le_integral_norm
+    (f := fun t => g t * oscKernel c t) hab
+  simpa only [norm_mul, oscKernel_norm c hc, mul_one] using h
+
+/-- Frequency modes along a translated torus line split into a fixed
+unit-modulus phase and a one-dimensional oscillatory kernel. -/
+theorem mode_translate_direction (d : Direction) (k : Frequency)
+    (Y : Plane) (t : ℝ) :
+    mode k (Y + t • vector d) =
+      mode k Y * oscKernel (omega * (symbol d k : ℂ)) t := by
+  have hs : phase k (vector d) = omega * (symbol d k : ℂ) := by
+    rw [phase_formula, symbol_formula]
+    push_cast
+    rfl
+  unfold mode oscKernel
+  rw [map_add, map_smul, Complex.exp_add, hs, Complex.real_smul]
+
+theorem oscillatory_slope_re_zero (d : Direction) (k : Frequency) (M : ℝ) :
+    (omega * (M : ℂ) * (symbol d k : ℂ)).re = 0 := by
+  simp [omega, Complex.mul_re, Complex.mul_im]
+
+theorem oscillatory_slope_ne_zero (d : Direction) (k : Frequency) (M : ℝ)
+    (hk : k ≠ 0) (hM : M ≠ 0) :
+    omega * (M : ℂ) * (symbol d k : ℂ) ≠ 0 :=
+  mul_ne_zero (mul_ne_zero omega_ne_zero (Complex.ofReal_ne_zero.mpr hM))
+    (Complex.ofReal_ne_zero.mpr (symbol_ne_zero d hk))
+
+end Oscillatory
+
 end ProofAudit.EndpointOscillatory
 
 #print axioms ProofAudit.EndpointOscillatory.bin_lower
@@ -539,3 +665,14 @@ end ProofAudit.EndpointOscillatory
 #print axioms ProofAudit.EndpointOscillatory.high_shell_geometric
 #print axioms ProofAudit.EndpointOscillatory.geometric_half_range_le_two
 #print axioms ProofAudit.EndpointOscillatory.high_shell_sum_le
+
+#print axioms ProofAudit.EndpointOscillatory.oscKernel_continuous
+#print axioms ProofAudit.EndpointOscillatory.oscKernel_hasDerivAt
+#print axioms ProofAudit.EndpointOscillatory.oscKernel_norm
+#print axioms ProofAudit.EndpointOscillatory.oscIntegral_ibp_once
+#print axioms ProofAudit.EndpointOscillatory.lineJet_smooth
+#print axioms ProofAudit.EndpointOscillatory.oscIntegral_ibp
+#print axioms ProofAudit.EndpointOscillatory.oscIntegral_norm_le_integral_norm
+#print axioms ProofAudit.EndpointOscillatory.mode_translate_direction
+#print axioms ProofAudit.EndpointOscillatory.oscillatory_slope_re_zero
+#print axioms ProofAudit.EndpointOscillatory.oscillatory_slope_ne_zero
