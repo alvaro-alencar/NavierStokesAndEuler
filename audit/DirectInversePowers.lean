@@ -287,15 +287,15 @@ end RadialBridge
 section ActualIntegrals
 
 open NavierStokes.JetBounds NavierStokes.UniformFourierAlias
-open NavierStokes.GaugeAliasDecay (Point fiberShell)
+open NavierStokes.GaugeAliasDecay (fiberShell)
 variable {S : Type} [NormedAddCommGroup S] [NormedSpace ℝ S] [FiniteDimensional ℝ S]
 
 theorem totalIntegral_finiteJets_fiber_direct (d : Direction) {a b : ℝ}
     (hab : a ≤ b) (m p : ℕ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point S → ℂ), Admissible a b f →
       ∀ C : ℝ, 0 ≤ C → ∀ s : S,
       FiniteJetBound (m + 2 * p + 1) f (fiberShell a b s) C →
-      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : GaugeAliasDecay.Point S, z.2.1 = s →
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
   obtain ⟨B, hB, hb⟩ := sourceJet_finiteJets_fiber_direct (S := S) d a b p m
@@ -331,11 +331,11 @@ theorem totalIntegral_finiteJets_fiber_direct (d : Direction) {a b : ℝ}
 
 theorem real_totalIntegral_finiteJets_fiber_direct (d : Direction) {a b : ℝ}
     (hab : a ≤ b) (m p : ℕ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
       (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
       ∀ C : ℝ, 0 ≤ C → ∀ s : S,
       FiniteJetBound (m + 2 * p + 1) f (fiberShell a b s) C →
-      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : GaugeAliasDecay.Point S, z.2.1 = s →
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
   obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets_fiber_direct (S := S) d hab m p
