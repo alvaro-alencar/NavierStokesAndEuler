@@ -242,6 +242,132 @@ theorem symbol_ball_far_tail (d : Direction) (s : Finset Frequency)
     (by positivity) hT hfar (symbol_ball_separation d s hR hw)
   simpa only [inv_inv] using h
 
+
+/-! ## From quadratic Fourier moments to finite shell bounds -/
+
+/-- An order-r weighted quadratic moment controls the unweighted norm
+on every finite shell with lower radius R. -/
+theorem shell_coeff_square_bound (s : Finset Frequency) (a : Frequency → ℂ)
+    (r : ℕ) {R B : ℝ} (hR : 0 < R)
+    (hlo : ∀ k ∈ s, R ≤ weight k)
+    (ha : ∑ k ∈ s, (weight k ^ r * ‖a k‖) ^ 2 ≤ B ^ 2) :
+    ∑ k ∈ s, ‖a k‖ ^ 2 ≤ (B * (R ^ r)⁻¹) ^ 2 := by
+  have hRi : 0 ≤ (R ^ r)⁻¹ := inv_nonneg.mpr (pow_nonneg hR.le _)
+  calc
+    _ ≤ ∑ k ∈ s, ((weight k ^ r * ‖a k‖) * (R ^ r)⁻¹) ^ 2 := by
+      apply Finset.sum_le_sum
+      intro k hk
+      apply pow_le_pow_left₀ (norm_nonneg _)
+      have hp := pow_le_pow_left₀ hR.le (hlo k hk) r
+      calc
+        ‖a k‖ = (R ^ r * ‖a k‖) * (R ^ r)⁻¹ := by
+          field_simp [ne_of_gt (pow_pos hR r)]
+        _ ≤ _ := mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_right hp (norm_nonneg _)) hRi
+    _ = (∑ k ∈ s, (weight k ^ r * ‖a k‖) ^ 2) * ((R ^ r)⁻¹) ^ 2 := by
+      simp_rw [mul_pow]
+      rw [Finset.sum_mul]
+    _ ≤ B ^ 2 * ((R ^ r)⁻¹) ^ 2 :=
+      mul_le_mul_of_nonneg_right ha (sq_nonneg _)
+    _ = _ := (mul_pow _ _ _).symm
+
+/-- The finite-shell Cauchy--Schwarz bridge; r can be zero. -/
+theorem shell_cauchy (s : Finset Frequency) (a : Frequency → ℂ)
+    (b : Frequency → ℝ) (r : ℕ) {R B : ℝ} (hR : 0 < R) (hB : 0 ≤ B)
+    (hlo : ∀ k ∈ s, R ≤ weight k)
+    (ha : ∑ k ∈ s, (weight k ^ r * ‖a k‖) ^ 2 ≤ B ^ 2) :
+    ∑ k ∈ s, b k * ‖a k‖ ≤
+      (B * (R ^ r)⁻¹) * Real.sqrt (∑ k ∈ s, (b k) ^ 2) := by
+  have hA : 0 ≤ B * (R ^ r)⁻¹ := by positivity
+  have hs := shell_coeff_square_bound s a r hR hlo ha
+  calc
+    _ ≤ Real.sqrt (∑ k ∈ s, (b k) ^ 2) * Real.sqrt (∑ k ∈ s, ‖a k‖ ^ 2) :=
+      Real.sum_mul_le_sqrt_mul_sqrt s b (fun k => ‖a k‖)
+    _ ≤ Real.sqrt (∑ k ∈ s, (b k) ^ 2) * Real.sqrt ((B * (R ^ r)⁻¹) ^ 2) :=
+      mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hs) (Real.sqrt_nonneg _)
+    _ = _ := by rw [Real.sqrt_sq hA, mul_comm]
+
+/-- Near-resonant coefficients are controlled by the packing count,
+rather than by the total number of modes on a two-dimensional shell. -/
+theorem near_shell_coeff_bound (d : Direction) (s : Finset Frequency)
+    (a : Frequency → ℂ) (r : ℕ) {R T B : ℝ}
+    (hR : 0 < R) (hT : 0 ≤ T) (hB : 0 ≤ B)
+    (hlo : ∀ k ∈ s, R ≤ weight k) (hhi : ∀ k ∈ s, weight k ≤ 2 * R)
+    (hnear : ∀ k ∈ s, |symbol d k| ≤ T)
+    (ha : ∑ k ∈ s, (weight k ^ r * ‖a k‖) ^ 2 ≤ B ^ 2) :
+    ∑ k ∈ s, ‖a k‖ ≤
+      (B * (R ^ r)⁻¹) * Real.sqrt (2 * (1 + 12 * (2 * R) * T)) := by
+  have hc := symbol_ball_near_count d s (R := 2 * R) (by positivity) hT hhi hnear
+  have hs := shell_cauchy s a (fun _ => 1) r hR hB hlo ha
+  simp only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul, mul_one] at hs
+  exact hs.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hc) (by positivity))
+
+/-- Far from resonance, use one integration by parts and the improved
+reciprocal-square tail instead of a uniform pointwise inverse bound. -/
+theorem far_shell_coeff_bound (d : Direction) (s : Finset Frequency)
+    (a : Frequency → ℂ) (r : ℕ) {R T B : ℝ}
+    (hR : 0 < R) (hT : 0 < T) (hB : 0 ≤ B)
+    (hlo : ∀ k ∈ s, R ≤ weight k) (hhi : ∀ k ∈ s, weight k ≤ 2 * R)
+    (hfar : ∀ k ∈ s, T ≤ |symbol d k|)
+    (ha : ∑ k ∈ s, (weight k ^ r * ‖a k‖) ^ 2 ≤ B ^ 2) :
+    ∑ k ∈ s, |symbol d k|⁻¹ * ‖a k‖ ≤
+      (B * (R ^ r)⁻¹) * Real.sqrt (2 * ((T ^ 2)⁻¹ + 12 * (2 * R) * T⁻¹)) := by
+  have hc := symbol_ball_far_tail d s (R := 2 * R) (by positivity) hT hhi hfar
+  have hs := shell_cauchy s a (fun k => |symbol d k|⁻¹) r hR hB hlo ha
+  simp_rw [inv_pow, sq_abs] at hs
+  exact hs.trans (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hc) (by positivity))
+
+/-- Every positive power of the reciprocal has a finite ball-square
+bound obtained from the original reciprocal-square bound. -/
+theorem ball_reciprocal_power_square_bound (d : Direction) (s : Finset Frequency)
+    (q : ℕ) {R : ℝ} (hR : 0 < R)
+    (hz : ∀ k ∈ s, k ≠ 0) (hw : ∀ k ∈ s, weight k ≤ R) :
+    ∑ k ∈ s, (|symbol d k|⁻¹ ^ (q + 1)) ^ 2 ≤
+      ((6 * R) ^ q) ^ 2 * ((12 * R) ^ 2 *
+        (2 * NavierStokes.TwoDerivative.SeparatedReciprocalSum.pSeriesConstant)) := by
+  calc
+    _ = ∑ k ∈ s, (|symbol d k|⁻¹ ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
+      apply Finset.sum_congr rfl
+      intro k hk
+      rw [pow_succ, mul_pow, inv_pow, sq_abs]
+    _ ≤ ∑ k ∈ s, ((6 * R) ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
+      apply Finset.sum_le_sum
+      intro k hk
+      have hrec : |symbol d k|⁻¹ ≤ 6 * R := by
+        have h := (reciprocal_symbol_bound d (hz k hk)).trans
+          (mul_le_mul_of_nonneg_left (hw k hk) (by norm_num : 0 ≤ (6 : ℝ)))
+        simpa only [one_div, abs_inv] using h
+      apply mul_le_mul_of_nonneg_right _ (by positivity)
+      exact pow_le_pow_left₀ (by positivity)
+        (pow_le_pow_left₀ (by positivity) hrec q) 2
+    _ = ((6 * R) ^ q) ^ 2 * (∑ k ∈ s, (symbol d k ^ 2)⁻¹) := by
+      rw [Finset.mul_sum]
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (NavierStokes.TwoDerivative.TwoDerivativeBall.ball_reciprocal_sq_bound d s hR hz hw)
+      (sq_nonneg _)
+
+/-- Low shells spend radial derivatives, using the whole reciprocal power.
+The order-zero Fourier moment is enough for the differentiated source. -/
+theorem low_shell_coeff_bound (d : Direction) (s : Finset Frequency)
+    (a : Frequency → ℂ) (q : ℕ) {R B : ℝ} (hR : 0 < R) (hB : 0 ≤ B)
+    (hz : ∀ k ∈ s, k ≠ 0) (hw : ∀ k ∈ s, weight k ≤ R)
+    (ha : ∑ k ∈ s, ‖a k‖ ^ 2 ≤ B ^ 2) :
+    ∑ k ∈ s, |symbol d k|⁻¹ ^ (q + 1) * ‖a k‖ ≤
+      B * Real.sqrt (((6 * R) ^ q) ^ 2 * ((12 * R) ^ 2 *
+        (2 * NavierStokes.TwoDerivative.SeparatedReciprocalSum.pSeriesConstant))) := by
+  have hc := ball_reciprocal_power_square_bound d s q hR hz hw
+  calc
+    _ ≤ Real.sqrt (∑ k ∈ s, (|symbol d k|⁻¹ ^ (q + 1)) ^ 2) *
+        Real.sqrt (∑ k ∈ s, ‖a k‖ ^ 2) :=
+      Real.sum_mul_le_sqrt_mul_sqrt s (fun k => |symbol d k|⁻¹ ^ (q + 1))
+        (fun k => ‖a k‖)
+    _ ≤ Real.sqrt (((6 * R) ^ q) ^ 2 * ((12 * R) ^ 2 *
+          (2 * NavierStokes.TwoDerivative.SeparatedReciprocalSum.pSeriesConstant))) *
+        Real.sqrt (B ^ 2) :=
+      mul_le_mul (Real.sqrt_le_sqrt hc) (Real.sqrt_le_sqrt ha)
+        (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
+    _ = _ := by rw [Real.sqrt_sq hB, mul_comm]
+
 end ProofAudit.EndpointOscillatory
 
 #print axioms ProofAudit.EndpointOscillatory.bin_lower
@@ -259,3 +385,10 @@ end ProofAudit.EndpointOscillatory
 #print axioms ProofAudit.EndpointOscillatory.symbol_ball_separation
 #print axioms ProofAudit.EndpointOscillatory.symbol_ball_near_count
 #print axioms ProofAudit.EndpointOscillatory.symbol_ball_far_tail
+
+#print axioms ProofAudit.EndpointOscillatory.shell_coeff_square_bound
+#print axioms ProofAudit.EndpointOscillatory.shell_cauchy
+#print axioms ProofAudit.EndpointOscillatory.near_shell_coeff_bound
+#print axioms ProofAudit.EndpointOscillatory.far_shell_coeff_bound
+#print axioms ProofAudit.EndpointOscillatory.ball_reciprocal_power_square_bound
+#print axioms ProofAudit.EndpointOscillatory.low_shell_coeff_bound

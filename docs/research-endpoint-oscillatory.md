@@ -159,3 +159,9 @@ literature novelty is justified yet.
 ## 6. Second arithmetic stage
 
 The first run [48609533217](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48609533217) failed in the elaboration of the bin offset and the explicit summand for Finset.sum_image; the bin bounds and telescoping tail inequalities themselves compiled with the standard axioms. The correction is 75e5cba6b9eeb0ca9690144361474266bc9a3795. The new stage adds the two-sign packing and tail estimates and derives actual frequency-ball estimates using the existing Diophantine difference bound. These six additional declarations, plus the eight original declarations, are pending strict CI. No change to the analytic endpoint or sharpness target is claimed. The fully combined bound m+2p+min(p,1) has separately passed Comparator/Nanoda in [48605259456](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48605259456).
+
+## 7. Finite-shell Fourier bridge
+
+The preceding arithmetic run failed only in the proof of bin injectivity because the equality of the bin indices had not been rewritten before linear arithmetic. Commit 2eabe027d197884df01356eb0989fd36f6e64556 corrects this; its replay was still running at the time of this stage.
+
+Six new lemmas now transfer quadratic coefficient moments to finite shells: a weighted-to-unweighted square estimate, a shell Cauchy–Schwarz bridge, separate near/far estimates for the actual symbols, the ball square bound for positive reciprocal powers, and the low-frequency coefficient estimate. All are candidates pending strict Lean and axiom checking. This is the pointwise-in-radial-variable part of the analytic argument in Section 2. The remaining steps are choosing the thresholds and summing dyadic shells, the actual radial integration identities and finite-sum/series passage, then full joint jets and the lower-bound example. No assertion of optimality or external novelty is made yet.
