@@ -1061,8 +1061,6 @@ theorem realCenterSource_finiteJets (a b : ℝ) (m : ℕ) :
   rw [norm_iteratedFDeriv_fromProduct]
   exact hout j hj (z.1, z.2.1) hz z.2.2
 
-/-- Actual, source-uniform finite-seminorm estimate using direct inverse powers.
-The budget is m + 2*p + min p 1. -/
 /-! Direct multiplier powers for the actual iterated radial source. -/
 section DirectIBP
 
@@ -1173,6 +1171,8 @@ theorem sourceJet_finiteJets_ibpFiber_sharp (d : Direction) (a b : ℝ) (p m : �
 
 end DirectIBP
 
+/-- Actual, source-uniform finite-seminorm estimate using direct inverse powers.
+The budget is m + 2*p + min p 1. -/
 theorem totalIntegral_finiteJets_sharp (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ), Admissible a b f →
       ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 2 * p + min p 1) f (Prod.fst ⁻¹' Icc a b) C →
@@ -1193,7 +1193,7 @@ theorem totalIntegral_finiteJets_sharp (d : Direction) {a b : ℝ} (hab : a ≤ 
     hab hM hf.1 hf.2.2.2
     (fun n _ => familyInverse_smooth d (hgood n).1 (hgood n).2.1)
     (fun n _ => familyInverse_supported d (hgood n).2.2.2)
-    (fun n _ => familyInverse_solves d (hgood n).1 (hgood n).2.2.1)
+    (fun n _ => familyInverse_solves d (hgood n).1 (hgood n).2.1 (hgood n).2.2.1)
     hs j hj z
   exact h.trans_eq (by ring)
 
