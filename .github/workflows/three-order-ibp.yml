@@ -1,0 +1,62 @@
+name: Three-order integration by parts audit
+on:
+  push:
+    branches: [research/three-order-ibp]
+    paths:
+      - 'NavierStokes/**'
+      - 'audit/ThreeOrderIBPAudit.lean'
+      - '.github/workflows/three-order-ibp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check original proof and dependency files are unchanged
+        run: git diff --exit-code a2f91285d2ed89d2a7747c93600660cd2ad16e41 HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain NavierStokes/UniformFourierAlias.lean NavierStokes/GaugeAliasDecay.lean
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'true'
+          build-args: '+NavierStokes.TwoDerivative.ThreeOrderIBP'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Verify all nine new estimates and their axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/ThreeOrderIBPAudit.lean | tee three-order-ibp.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected = {
+              'NavierStokes.UniformFourierAlias.totalIntegral_finiteJets_loss_three',
+              'NavierStokes.UniformFourierAlias.exactAlias_finiteJets_loss_three',
+              'NavierStokes.UniformFourierAlias.real_totalIntegral_finiteJets_loss_three',
+              'NavierStokes.UniformFourierAlias.real_exactAlias_finiteJets_loss_three',
+              'NavierStokes.UniformFourierAlias.real_exactAlias_finiteJets_of_integratedMean_zero_loss_three',
+              'NavierStokes.GaugeAliasDecay.sourceJet_finiteJets_fiber_loss_three',
+              'NavierStokes.GaugeAliasDecay.totalIntegral_finiteJets_fiber_loss_three',
+              'NavierStokes.GaugeAliasDecay.real_totalIntegral_finiteJets_fiber_loss_three',
+              'NavierStokes.GaugeAliasDecay.real_totalIntegral_finiteJets_fiber_of_mass_zero_loss_three',
+          }
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          seen = {name: {x.strip() for x in ax.split(',') if x.strip()}
+                  for name, ax in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", Path('three-order-ibp.log').read_text())}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          for name, ax in seen.items():
+              assert ax <= allowed, (name, ax - allowed)
+              print(name, 'OK', sorted(ax))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: three-order-ibp-lean
+          path: three-order-ibp.log
+          if-no-files-found: ignore
