@@ -722,8 +722,6 @@ theorem multiplierJetConstant_nonneg (n l : ℕ) : 0 ≤ multiplierJetConstant (
       exact add_nonneg (mul_nonneg (Finset.sum_nonneg fun i hi => by positivity) (ih l))
         (mul_nonneg (by positivity) (ih (l + 1)))
 
-/-- The loss l+4 comes only from the order-l multiplier and the summable
-two-dimensional lattice majorant; it does not grow with jet order. -/
 /-- Shared joint-jet induction. The scalar estimate and its stability under
 first-order frequency factors are the only multiplier-specific ingredients.
 This retains the original constants and supports both pointwise and square budgets. -/
@@ -843,6 +841,8 @@ private theorem pointwiseMultiplierBound_mul_freq {q m : Frequency → ℂ}
         (mul_nonneg (norm_nonneg _) (weight_pos k).le)
     _ = _ := by rw [pow_succ]; ring
 
+/-- The loss l+4 comes only from the order-l multiplier and the summable
+two-dimensional lattice majorant; it does not grow with jet order. -/
 theorem norm_jet_applyMultiplier_le (n l : ℕ) {m : Frequency → ℂ}
     {B : ℝ} (hB : 0 ≤ B) (hm : ∀ k, ‖m k‖ ≤ B * weight k ^ l)
     {f : Source P} (hf : ContDiff ℝ ∞ f) (hp : Periodic f)
