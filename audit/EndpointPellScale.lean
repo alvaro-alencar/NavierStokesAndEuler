@@ -95,7 +95,8 @@ theorem no_uniform_smaller_budget_of_growth (d : Direction) (m p : ℕ)
       calc
         _ = B * (W ^ r * W) := by ring
         _ ≤ _ := h2
-    exact (mul_le_mul_right₀ (pow_pos hW r)).mp h3
+    by_contra! hlt
+    exact (not_lt_of_ge h3) (mul_lt_mul_of_pos_right hlt (pow_pos hW r))
   obtain ⟨n, hn⟩ := exists_nat_gt (K * A * (2 : ℝ) ^ p / B)
   have hpos : 0 < n + 1 := Nat.succ_pos _
   have hw := pellFrequency_weight_growth d (n + 1)

@@ -83,7 +83,7 @@ theorem translatedTerm_integral_norm_summable (d : Direction) (M : ℝ)
     apply (le_div_iff₀ (pow_pos (weight_pos k) 4)).mpr
     simpa only [mul_comm] using hbound t ht k
   apply Summable.of_nonneg_of_le
-    (g := fun k : Frequency => (C * (b - a)) * (weight k ^ 4)⁻¹)
+    (g := fun k : Frequency => ∫ t in a..b, ‖translatedTerm d M f z k t‖)
   · intro k
     rw [intervalIntegral.integral_of_le hab]
     exact integral_nonneg (fun t => norm_nonneg _)

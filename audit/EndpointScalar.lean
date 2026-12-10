@@ -231,9 +231,14 @@ theorem finite_oscCoeff_endpoint (d : Direction) (M H : ℝ)
       (fun k hk => (hlo k hk).le) hhi
     have hG := high_shell_geometric H ((1 + ‖omega⁻¹‖) * B * (b - a))
       hH (by positivity) j r hr
-    apply h.trans
-    dsimp [C]
-    convert hG using 1 <;> ring
+    calc
+      _ ≤ 8 * (1 + ‖omega⁻¹‖) * B * (b - a) * H⁻¹ *
+          ((H * (2 : ℝ) ^ j) ^ r)⁻¹ := h
+      _ = 8 * ((1 + ‖omega⁻¹‖) * B * (b - a)) * H⁻¹ *
+          ((H * (2 : ℝ) ^ j) ^ r)⁻¹ := by ring
+      _ ≤ (8 * ((1 + ‖omega⁻¹‖) * B * (b - a)) *
+          (H ^ (r + 1))⁻¹) * (1 / 2 : ℝ) ^ j := hG
+      _ = _ := by dsimp [C]; ring
   have hh := all_frequency_sum_uniform (fun k => ‖oscCoeff d M a b f k‖)
     H C D hH hC hball hshell s hz
   exact hh.trans_eq (by dsimp [C, D]; ring)
