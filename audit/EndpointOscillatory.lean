@@ -330,7 +330,7 @@ theorem ball_reciprocal_power_square_bound (d : Direction) (s : Finset Frequency
       apply Finset.sum_congr rfl
       intro k hk
       rw [show |symbol d k|⁻¹ ^ (q + 1) = |symbol d k|⁻¹ ^ q * |symbol d k|⁻¹ from pow_succ _ _]
-      rw [mul_pow, inv_pow, sq_abs]
+      rw [mul_pow, ← inv_pow, sq_abs]
     _ ≤ ∑ k ∈ s, ((6 * R) ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
       apply Finset.sum_le_sum
       intro k hk
@@ -429,7 +429,6 @@ theorem high_near_scaled (d : Direction) (s : Finset Frequency)
     _ = _ := by
       rw [pow_succ, mul_inv_rev]
       field_simp [ne_of_gt hH, ne_of_gt hRp]
-      <;> ring
 
 /-- The far-resonant high-shell estimate after one radial integration. -/
 theorem high_far_scaled (d : Direction) (s : Finset Frequency)
@@ -449,7 +448,6 @@ theorem high_far_scaled (d : Direction) (s : Finset Frequency)
       exact hh.trans (mul_le_mul_of_nonneg_left (far_threshold_sqrt_le H R hH hR) (by positivity))
     _ = _ := by
       field_simp [ne_of_gt hH]
-      <;> ring
 
 theorem high_radius_pow_inv_le (H : ℝ) (hH : 0 < H) (j r : ℕ)
     (hr : 1 ≤ r) :
