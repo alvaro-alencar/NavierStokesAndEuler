@@ -26,6 +26,11 @@ jobs:
           test: 'false'
           lint: 'false'
           use-mathlib-cache: 'true'
+      - name: Build the changed modules and the Clay targets first (fails fast)
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +NavierStokes.TwoDerivative.TwoDerivativeJets +NavierStokes.UniformFourierAlias +NavierStokes.GaugeAliasDecay +NavierStokes.PhysicalMeanDomain +NavierStokes.VariableGaugeMean +NavierStokes.ComparatorSolution +ComparatorChallenges.NavierStokes 2>&1 | tee targeted-build.log
       - name: Build the entire project using README command
         shell: bash
         run: |
@@ -73,6 +78,7 @@ jobs:
           name: integrated-lean-check
           path: |
             integration-lean.log
+            targeted-build.log
             full-build.log
           if-no-files-found: ignore
   comparator:
