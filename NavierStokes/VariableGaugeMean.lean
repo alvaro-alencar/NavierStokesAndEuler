@@ -2466,16 +2466,16 @@ theorem meanClass_temporalInverse_moving {α : ℝ} {f : ℕ → Point → ℝ}
     U.isOpen (hf n) (hp n)).mono
       (fun p hp => ((movingStrip_domain U a b cL cR ha hcL hcR ε L hε hεone hL p).mp hp).1), ?_⟩
   intro m
-  obtain ⟨K, hK, hbound⟩ := UniformFourierAlias.realInverse_finiteJets
+  obtain ⟨K, hK, hbound⟩ := UniformFourierAlias.realInverse_finiteJets_three
     (P := ℝ × PressureStream.Plane) .temporal m
-  obtain ⟨C, hC, k, hb⟩ := hclass.bounds (m + 5)
+  obtain ⟨C, hC, k, hb⟩ := hclass.bounds (m + 3)
   refine ⟨K * C, mul_nonneg hK hC, k, ?_⟩
   intro n p hpu j hj
   have hps := ((movingStrip_domain U a b cL cR ha hcL hcR ε L hε hεone hL p).mp hpu).1
   obtain ⟨c, _, hcs, hcf, he⟩ := PhysicalMeanDomain.exists_fiber_localization U.isOpen hps (hf n)
   let B := majorant st (fun _ x => st.zeta x) α C k n p
   have hB : 0 ≤ B := majorant_nonneg st _ α hC k n p (st.zeta_nonneg p hpu)
-  have hin : ∀ i ≤ m + 5, ∀ q ∈ ({(p.1, p.2.1)} : Set (ℝ × PressureStream.Plane)), ∀ Y,
+  have hin : ∀ i ≤ m + 3, ∀ q ∈ ({(p.1, p.2.1)} : Set (ℝ × PressureStream.Plane)), ∀ Y,
       ‖iteratedFDeriv ℝ i (UniformFourierAlias.toProduct (PhysicalMeanDomain.localize c (f n))) (q, Y)‖ ≤ B := by
     intro i hi q hq Y
     rcases mem_singleton_iff.mp hq with rfl
