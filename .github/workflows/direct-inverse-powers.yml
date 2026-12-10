@@ -1,0 +1,54 @@
+name: Direct inverse powers - isolated proof candidate
+on:
+  push:
+    branches: [research/direct-inverse-powers]
+    paths:
+      - 'audit/DirectInversePowers.lean'
+      - '.github/workflows/direct-inverse-powers.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged production sources and pins
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build the actual verified dependencies
+        run: lake build +NavierStokes.UniformFourierAlias
+      - name: Compile and audit the candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/DirectInversePowers.lean 2>&1 | tee direct-inverse-powers.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('direct-inverse-powers.log').read_text()
+          expected = set(["ProofAudit.DirectInversePowers.squareBound_mul_linear","ProofAudit.DirectInversePowers.squareBound_positive_powers","ProofAudit.DirectInversePowers.inverse_power_growth","ProofAudit.DirectInversePowers.inverse_power_squareBound","ProofAudit.DirectInversePowers.inverse_power_finiteJets"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve candidate log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: direct-inverse-powers
+          path: direct-inverse-powers.log
+          if-no-files-found: ignore
