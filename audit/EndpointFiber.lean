@@ -165,7 +165,7 @@ theorem norm_radialSlice_jet_le {f : FiberPoint S → ℂ} (hf : ContDiff ℝ �
       ((0 : (ℝ × Plane) →L[ℝ] S).prod (ContinuousLinearMap.snd ℝ ℝ Plane))
   have hL (x : ℝ × Plane) : L x = (x.1, (0,x.2)) := rfl
   have hLn : ‖L‖ ≤ 1 := by
-    apply ContinuousLinearMap.opNorm_le_bound zero_le_one
+    apply L.opNorm_le_bound zero_le_one
     intro x
     rw [hL]
     simp [Prod.norm_def, max_eq_right (norm_nonneg x.2)]

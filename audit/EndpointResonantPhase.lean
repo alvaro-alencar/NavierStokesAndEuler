@@ -46,15 +46,15 @@ theorem movingPhase_radial_norm (d : Direction) (k : Frequency) (M : ℝ)
     norm_smul, Real.norm_eq_abs, norm_mul, Complex.norm_real]
   rw [← mul_assoc, mul_comm |M| ‖omega‖, mul_assoc, hscale]
 
+set_option maxHeartbeats 2000000 in
 /-- A bound linear in the frequency weight, despite M being quadratic
 at resonance. It controls the full joint phase map. -/
-set_option maxHeartbeats 2000000 in
 theorem movingPhase_norm_le (d : Direction) (k : Frequency) (M : ℝ)
     (hscale : |M| * |symbol d k| = weight k) :
     ‖movingPhase d k M‖ ≤ 3 * ‖omega‖ * weight k := by
   have hC : 0 ≤ 3 * ‖omega‖ * weight k :=
     mul_nonneg (mul_nonneg (by norm_num) (norm_nonneg _)) (weight_pos _).le
-  apply ContinuousLinearMap.opNorm_le_bound hC
+  apply (movingPhase d k M).opNorm_le_bound hC
   intro z
   have hz0 : |z.1| ≤ ‖z‖ := by
     change |z.1| ≤ max ‖z.1‖ ‖z.2‖
