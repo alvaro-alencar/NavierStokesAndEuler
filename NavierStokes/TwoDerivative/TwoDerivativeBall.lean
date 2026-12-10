@@ -176,7 +176,7 @@ open NavierStokes.SmoothFourierData NavierStokes.QuadraticFourierData
 open Set
 open scoped ContDiff
 
-/-- Candidate scalar two-derivative coefficient bound with the original
+/-- Scalar two-derivative coefficient bound with the original
 smooth periodic source and actual directional inverse. -/
 theorem inverse_coefficient_seminorm_two (d : Direction) {f : Plane → ℂ}
     (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) (p : ℕ) {C : ℝ}
