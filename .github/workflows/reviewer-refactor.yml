@@ -1,0 +1,141 @@
+name: Reviewer refactor - full build and independent regression
+on:
+  push:
+    branches: [research/reviewer-refactor]
+    paths:
+      - 'NavierStokes/**'
+      - 'audit/ReviewerRefactorAudit.lean'
+      - '.github/workflows/reviewer-refactor.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged challenge and pinned dependencies
+        run: git diff --exit-code f9e8bc5b38b6e212696e8a30e3e91517af887bbd HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build the entire project using README command
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee full-build.log
+      - name: Check integrated estimates and both original targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/ReviewerRefactorAudit.lean | tee integration-lean.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('integration-lean.log').read_text()
+          expected = {
+              'NavierStokes.SmoothFamilyTorusInverse.norm_jet_applyMultiplier_le_of_scalar_bound',
+              'NavierStokes.SmoothFamilyTorusInverse.norm_jet_applyMultiplier_le',
+              'NavierStokes.SmoothFamilyTorusInverse.norm_jet_applyMultiplier_le_two',
+              'NavierStokes.TwoDerivative.TwoDerivativeJets.norm_jet_applyMultiplier_le_square',
+              'NavierStokes.QuadraticFourierData.coefficient_seminorm_bound_two',
+              'NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_three',
+              'NavierStokes.UniformFourierAlias.realInverse_finiteJets_three',
+              'NavierStokes.UniformFourierAlias.familyInverse_finiteJets_three',
+              'NavierStokes.GaugeAliasDecay.familyInverse_finiteJets_fiber_three',
+              'NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_two',
+              'NavierStokes.UniformFourierAlias.realInverse_finiteJets_two',
+              'NavierStokes.UniformFourierAlias.familyInverse_finiteJets_two',
+              'NavierStokes.GaugeAliasDecay.familyInverse_finiteJets_fiber_two',
+              'NavierStokes.Comparator.navier_stokes_breakdown_R3',
+              'NavierStokes.Comparator.navier_stokes_breakdown_periodic',
+          }
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          seen = {}
+          for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log):
+              seen[name] = {x.strip() for x in axioms.split(',') if x.strip()}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve integration log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-lean-check
+          path: |
+            integration-lean.log
+            full-build.log
+          if-no-files-found: ignore
+  comparator:
+    needs: integrated
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: proof
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Zouuup/landrun
+          ref: 573aa723afb16bb1da2dbe24fc00df46cd0ad13b
+          path: landrun
+      - uses: actions/checkout@v4
+        with:
+          repository: ammkrn/nanoda_lib
+          ref: 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          path: nanoda
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Build genuine Landrun sandbox
+        working-directory: landrun
+        run: go build -o landrun cmd/landrun/main.go
+      - name: Build independent Nanoda kernel
+        working-directory: nanoda
+        run: cargo build --release
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proof
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Build pinned Comparator and exporter (not the solution)
+        working-directory: proof
+        run: |
+          set -euo pipefail
+          git diff --exit-code f9e8bc5b38b6e212696e8a30e3e91517af887bbd HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+          lake build lean4export comparator
+          test -x .lake/packages/lean4export/.lake/build/bin/lean4export
+          test -x .lake/packages/Comparator/.lake/build/bin/comparator
+      - name: Independently check both Clay targets with the real sandbox and Nanoda
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/nanoda/target/release:$GITHUB_WORKSPACE/landrun:$PWD/.lake/packages/lean4export/.lake/build/bin:$PATH"
+          command -v landrun
+          command -v nanoda_bin
+          command -v lean4export
+          # Pinned Comparator README requires the AF_UNIX restriction for its sandbox.
+          # No fake-landrun or silent fallback: a runner without this facility fails.
+          systemd-run --user --wait --pipe --property=RestrictAddressFamilies=~AF_UNIX --working-directory="$PWD" -E "PATH=$PATH" -- bash -c 'lake exe comparator ComparatorChallenges/NavierStokes.json' 2>&1 | tee comparator.log
+      - name: Preserve Comparator log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-comparator
+          path: proof/comparator.log
+          if-no-files-found: ignore

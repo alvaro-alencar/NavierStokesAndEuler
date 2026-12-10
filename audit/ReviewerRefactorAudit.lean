@@ -1,0 +1,36 @@
+import NavierStokes.ComparatorSolution
+import NavierStokes.TwoDerivative.TwoDerivativeJets
+import NavierStokes.UniformFourierAlias
+import NavierStokes.GaugeAliasDecay
+import NavierStokes.PhysicalMeanDomain
+import NavierStokes.VariableGaugeMean
+
+/-! Check the actual library declarations and the unchanged Clay targets.
+Comparator must additionally check their types and replay the proof. -/
+
+#check NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_three
+#check NavierStokes.UniformFourierAlias.realInverse_finiteJets_three
+#check NavierStokes.UniformFourierAlias.familyInverse_finiteJets_three
+#check NavierStokes.GaugeAliasDecay.familyInverse_finiteJets_fiber_three
+
+#print axioms NavierStokes.QuadraticFourierData.coefficient_seminorm_bound_two
+#print axioms NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_three
+#print axioms NavierStokes.UniformFourierAlias.realInverse_finiteJets_three
+#print axioms NavierStokes.UniformFourierAlias.familyInverse_finiteJets_three
+#print axioms NavierStokes.GaugeAliasDecay.familyInverse_finiteJets_fiber_three
+#print axioms NavierStokes.Comparator.navier_stokes_breakdown_R3
+#print axioms NavierStokes.Comparator.navier_stokes_breakdown_periodic
+
+#check NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_two
+#print axioms NavierStokes.SmoothFamilyTorusInverse.inverse_finiteJets_two
+#check NavierStokes.UniformFourierAlias.realInverse_finiteJets_two
+#print axioms NavierStokes.UniformFourierAlias.realInverse_finiteJets_two
+#check NavierStokes.UniformFourierAlias.familyInverse_finiteJets_two
+#print axioms NavierStokes.UniformFourierAlias.familyInverse_finiteJets_two
+#check NavierStokes.GaugeAliasDecay.familyInverse_finiteJets_fiber_two
+#print axioms NavierStokes.GaugeAliasDecay.familyInverse_finiteJets_fiber_two
+
+#print axioms NavierStokes.SmoothFamilyTorusInverse.norm_jet_applyMultiplier_le_of_scalar_bound
+#print axioms NavierStokes.SmoothFamilyTorusInverse.norm_jet_applyMultiplier_le
+#print axioms NavierStokes.SmoothFamilyTorusInverse.norm_jet_applyMultiplier_le_two
+#print axioms NavierStokes.TwoDerivative.TwoDerivativeJets.norm_jet_applyMultiplier_le_square

@@ -1,8 +1,8 @@
 import NavierStokes.QuadraticFourierData
 
-/-! First isolated formalization step for the two-derivative inverse.
-    These declarations do not yet prove the arithmetic summability
-    of the actual inverse multiplier or the final mixed-jet estimate. -/
+/-! Arithmetic separation and the abstract quadratic Fourier bridge.
+    The companion modules instantiate the square budget for the inverse
+    multiplier and prove the joint derivative estimate. -/
 
 noncomputable section
 
@@ -40,8 +40,7 @@ theorem reciprocal_symbol_difference_le (d : Direction) {k l : Frequency}
   exact (reciprocal_symbol_bound d hn).trans
     (mul_le_mul_of_nonneg_left (weight_sub_le k l) (by norm_num))
 
-/-- Abstract quadratic bridge. To apply it to an actual directional
-    inverse, the multiplier's second square bound remains to be proved. -/
+/-- Abstract quadratic bridge for two weighted square bounds. -/
 theorem coefficient_multiplier_seminorm_le_of_square_bounds
     (a m : Frequency → ℂ) (p : ℕ) {A B : ℝ}
     (hA : 0 ≤ A) (hB : 0 ≤ B)
