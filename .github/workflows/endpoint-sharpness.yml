@@ -4,6 +4,10 @@ on:
     branches: [research/endpoint-oscillatory-integral]
     paths:
       - 'audit/EndpointSharpness.lean'
+      - 'audit/EndpointResonance.lean'
+      - 'audit/EndpointResonantPhase.lean'
+      - 'audit/EndpointPell.lean'
+      - 'audit/EndpointPellScale.lean'
       - '.github/workflows/endpoint-sharpness.yml'
   workflow_dispatch:
 permissions:
