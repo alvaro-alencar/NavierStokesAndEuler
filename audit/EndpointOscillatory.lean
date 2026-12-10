@@ -38,8 +38,14 @@ theorem bin_injOn {ι : Type*} (s : Finset ι) (f : ι → ℝ)
   have hlt : |f i - f j| < δ := by
     apply abs_lt.mpr
     constructor
-    · linarith [bin_lower f hδ i (hlo i hi), bin_upper f (T := T) hδ j]
-    · linarith [bin_lower f hδ j (hlo j hj), bin_upper f (T := T) hδ i]
+    · have hl := bin_lower f hδ i (hlo i hi)
+      have hu := bin_upper f (T := T) hδ j
+      rw [heq] at hl
+      linarith
+    · have hl := bin_lower f hδ j (hlo j hj)
+      have hu := bin_upper f (T := T) hδ i
+      rw [heq] at hu
+      linarith
   exact (not_lt_of_ge (hsep i hi j hj hne)) hlt
 
 /-- Packing bound on one sign of the symbol. -/
