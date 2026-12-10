@@ -1,0 +1,54 @@
+name: Endpoint exact resonance witness
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointResonance.lean'
+      - '.github/workflows/endpoint-resonance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resonance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.ParametricTorusInverse
+      - name: Strict resonance proof and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/EndpointResonance.lean 2>&1 | tee endpoint-resonance.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-resonance.log').read_text()
+          expected = set(["ProofAudit.EndpointResonance.mode_add","ProofAudit.EndpointResonance.mode_unitPeriodic","ProofAudit.EndpointResonance.coefficient_mode_zero","ProofAudit.EndpointResonance.coefficient_const_mul","ProofAudit.EndpointResonance.resonanceSource_smooth","ProofAudit.EndpointResonance.resonanceSource_supported","ProofAudit.EndpointResonance.resonanceSource_periodic","ProofAudit.EndpointResonance.resonanceSource_zeroMean","ProofAudit.EndpointResonance.resonanceSource_norm","ProofAudit.EndpointResonance.resonance_totalIntegral","ProofAudit.EndpointResonance.resonance_totalIntegral_norm"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-resonance
+          path: endpoint-resonance.log
+          if-no-files-found: ignore
