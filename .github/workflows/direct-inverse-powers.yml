@@ -26,7 +26,7 @@ jobs:
           lint: 'false'
           use-mathlib-cache: 'true'
       - name: Build the actual verified dependencies
-        run: lake build +NavierStokes.UniformFourierAlias
+        run: lake build +NavierStokes.GaugeAliasDecay
       - name: Compile and audit the candidate
         shell: bash
         run: |
@@ -36,7 +36,7 @@ jobs:
           import re
           from pathlib import Path
           log = Path('direct-inverse-powers.log').read_text()
-          expected = set(["ProofAudit.DirectInversePowers.squareBound_mul_linear","ProofAudit.DirectInversePowers.squareBound_positive_powers","ProofAudit.DirectInversePowers.inverse_power_growth","ProofAudit.DirectInversePowers.inverse_power_squareBound","ProofAudit.DirectInversePowers.inverse_power_finiteJets"])
+          expected = set(["ProofAudit.DirectInversePowers.squareBound_mul_linear","ProofAudit.DirectInversePowers.squareBound_positive_powers","ProofAudit.DirectInversePowers.inverse_power_growth","ProofAudit.DirectInversePowers.inverse_power_squareBound","ProofAudit.DirectInversePowers.inverse_power_finiteJets","ProofAudit.DirectInversePowers.torusMode_mul","ProofAudit.DirectInversePowers.torusCoefficient_series","ProofAudit.DirectInversePowers.planeCoefficient_series","ProofAudit.DirectInversePowers.coefficient_applyMultiplier","ProofAudit.DirectInversePowers.inverse_applyMultiplier","ProofAudit.DirectInversePowers.radialJet_smooth","ProofAudit.DirectInversePowers.radialJet_periodic","ProofAudit.DirectInversePowers.radialJet_bound","ProofAudit.DirectInversePowers.toProduct_sourceJet_power","ProofAudit.DirectInversePowers.sourceJet_finiteJets_fiber_direct","ProofAudit.DirectInversePowers.totalIntegral_finiteJets_fiber_direct","ProofAudit.DirectInversePowers.real_totalIntegral_finiteJets_fiber_direct"])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           assert set(seen) == expected, (expected - set(seen), set(seen) - expected)

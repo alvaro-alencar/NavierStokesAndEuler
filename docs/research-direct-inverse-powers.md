@@ -22,3 +22,9 @@ This is an elementary consequence of the previous small-divisor estimates, not e
 ## Em português
 
 Uma única estimativa quadrática já certificada controla todas as potências positivas do inverso. A meta é trocar a perda de 2p da aplicação iterada pela perda de p+1 da potência direta. Somando p derivadas radiais, o orçamento pretendido é m+2p+1. A identidade com a fonte efetivamente utilizada, a integração e o ineditismo ainda precisam ser verificados.
+
+## Verification and second stage
+
+The five initial declarations passed strict Lean compilation and the axiom allowlist in [run 48579157001](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48579157001), commit d5807c0c1a86d687b048f631f84a730c8efabe02. The separate [centering audit 48578665340](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48578665340) also passed ten declarations.
+
+The new stage adds genuine Fourier coefficient recovery for a rapid series, multiplier composition, the actual sourceJet identity via toProduct, a fixed-fiber derivative bound and the resulting complex and real translated integral estimates with m + 2p + 1. These twelve additional declarations are pending CI. The p=0 statement uses a harmless one-order slack; the exact no-integration bound has no loss. No change to production code and no assertion of external priority. The mass-zero and physical moving alias extensions still need the centering bridge and independent verification.
