@@ -542,7 +542,7 @@ theorem oscKernel_hasDerivAt (c : ℂ) (t : ℝ) :
   have h := ((Complex.hasStrictFDerivAt_exp_real (L t)).hasFDerivAt.comp t L.hasFDerivAt).hasDerivAt
   have he : (Complex.exp ∘ (L : ℝ → ℂ)) = oscKernel c := by
     funext x
-    simp [Function.comp_def, L, oscKernel, Complex.real_smul, mul_comm]
+    simp [L, oscKernel, Complex.real_smul, mul_comm]
   rw [he] at h
   simpa [oscKernel, L, Complex.real_smul, mul_comm] using h
 
@@ -685,7 +685,10 @@ theorem lineJet_coefficient {f : ParametricTorusInverse.Source}
   | succ q ih =>
     change deriv (lineJet (fun t => ParametricTorusInverse.coefficient f t k) q) =
       fun t => ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet (q + 1) f) t k
-    rw [ih, ParametricTorusInverse.parameterJet, Function.iterate_succ_apply']
+    have hstep : ParametricTorusInverse.parameterJet (q + 1) f =
+        ParametricTorusInverse.parameterPartial (ParametricTorusInverse.parameterJet q f) :=
+      Function.iterate_succ_apply' ParametricTorusInverse.parameterPartial q f
+    rw [ih, hstep]
     funext t
     exact (ParametricTorusInverse.coefficient_hasDerivAt
       (ParametricTorusInverse.parameterJet_smooth hf q) k t).deriv
@@ -750,7 +753,7 @@ theorem finite_weighted_integral_norm_le {a b C : ℝ} (hab : a ≤ b)
     (continuous_const.mul (hg k hk).norm).intervalIntegrable a b
   have hsum := intervalIntegral.integral_finsetSum (s := s) hi
   have hcont : Continuous (fun t => ∑ k ∈ s, v k * ‖g k t‖) :=
-    continuous_finset_sum s (fun k hk => continuous_const.mul (hg k hk).norm)
+    continuous_finsetSum s (fun k hk => continuous_const.mul (hg k hk).norm)
   calc
     _ = ∑ k ∈ s, ∫ t in a..b, v k * ‖g k t‖ := by
       apply Finset.sum_congr rfl
