@@ -62,6 +62,7 @@ theorem iteratedFDeriv_translateAverage {f : E → F} (hf : ContDiff ℝ ∞ f)
     change L (∫ u in (0 : ℝ)..1, f (z + u • v)) =
       ∫ u in (0 : ℝ)..1, L (f (z + u • v))
     exact (L.toContinuousLinearEquiv.toContinuousLinearMap.intervalIntegral_comp_comm
+      (μ := volume) (a := (0 : ℝ)) (b := 1)
       ((hf.continuous.comp (continuous_const.add (continuous_id.smul continuous_const))).intervalIntegrable _ _)).symm
   | succ n ih =>
     let L := (continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (n + 1) => E) F).symm
@@ -74,6 +75,7 @@ theorem iteratedFDeriv_translateAverage {f : E → F} (hf : ContDiff ℝ ∞ f)
     rw [heq, (translateAverage_hasFDerivAt hfn v z).fderiv]
     change L (∫ u in (0 : ℝ)..1, fderiv ℝ (iteratedFDeriv ℝ n f) (z + u • v)) = _
     exact (L.toContinuousLinearEquiv.toContinuousLinearMap.intervalIntegral_comp_comm
+      (μ := volume) (a := (0 : ℝ)) (b := 1)
       (((hfn.fderiv_right (m := ∞) (by simp)).continuous.comp
         (continuous_const.add (continuous_id.smul continuous_const))).intervalIntegrable _ _)).symm
 
@@ -104,7 +106,7 @@ theorem liftedAverage_eq_mean {f : P × Plane → ℝ} (hp : ParameterPeriodic f
   change (∫ b in (0 : ℝ)..1, ∫ a in (0 : ℝ)..1, f (q, (a, b) + (x, y))) =
     parameterMean f q at h
   simpa only [liftedAverage, translateAverage, Prod.smul_mk, smul_zero, smul_eq_mul,
-    mul_one, Prod.mk_add_mk, zero_add, add_zero, add_comm] using h
+    mul_one, mul_zero, Prod.mk_add_mk, zero_add, add_zero, add_comm, add_left_comm, add_assoc] using h
 
 theorem liftedAverage_smooth {f : P × Plane → ℝ} (hf : ContDiff ℝ ∞ f) :
     ContDiff ℝ ∞ (liftedAverage f) :=
