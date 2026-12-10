@@ -76,10 +76,10 @@ theorem familyInverse_finiteJets_fiber (d : Direction) (a b : ℝ) (m : ℕ) :
   intro j hj z hz
   exact hsource j (by omega) z hz
 
-theorem sourceJet_finiteJets_fiber (d : Direction) (a b : ℝ) (p m : ℕ) :
+theorem sourceJet_finiteJets_fiber_loss_three (d : Direction) (a b : ℝ) (p m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
       ∀ C : ℝ, 0 ≤ C → ∀ s : S,
-      FiniteJetBound (m + 6 * p) f (fiberShell a b s) C →
+      FiniteJetBound (m + 3 * p) f (fiberShell a b s) C →
       FiniteJetBound m (RadialAlias.sourceJet (familyInverse d) f p) (fiberShell a b s) (K * C) := by
   induction p generalizing m with
   | zero =>
@@ -87,13 +87,13 @@ theorem sourceJet_finiteJets_fiber (d : Direction) (a b : ℝ) (p m : ℕ) :
     intro f _ C _ s hb
     simpa only [Nat.mul_zero, Nat.add_zero, RadialAlias.sourceJet_zero, one_mul] using hb
   | succ p ih =>
-    obtain ⟨A, hA, ha⟩ := ih (m + 1 + 5)
-    obtain ⟨B, hB, hb⟩ := familyInverse_finiteJets_fiber (S := S) d a b (m + 1)
+    obtain ⟨A, hA, ha⟩ := ih (m + 1 + 2)
+    obtain ⟨B, hB, hb⟩ := familyInverse_finiteJets_fiber_two (S := S) d a b (m + 1)
     refine ⟨B * A, mul_nonneg hB hA, ?_⟩
     intro f hf C hC s hsource
     have hg := sourceJet_mem (Admissible a b) (familyInverse d)
       (fun _ hh => admissible_step d hh) p hf
-    have hin : FiniteJetBound (m + 1 + 5 + 6 * p) f (fiberShell a b s) C := by
+    have hin : FiniteJetBound (m + 1 + 2 + 3 * p) f (fiberShell a b s) C := by
       convert! hsource using 1
       omega
     have hprev := ha f hf C hC s hin
@@ -104,17 +104,28 @@ theorem sourceJet_finiteJets_fiber (d : Direction) (a b : ℝ) (p m : ℕ) :
     simp only [mul_assoc]
     exact hd
 
-/-- Every IBP step costs six genuine source-jet orders. The constant is
-chosen before the slow point, source, or frequency. -/
-theorem totalIntegral_finiteJets_fiber (d : Direction) {a b : ℝ}
-    (hab : a ≤ b) (m p : ℕ) :
+/-- Compatibility estimate at the former six-order budget. -/
+theorem sourceJet_finiteJets_fiber (d : Direction) (a b : ℝ) (p m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
       ∀ C : ℝ, 0 ≤ C → ∀ s : S,
       FiniteJetBound (m + 6 * p) f (fiberShell a b s) C →
+      FiniteJetBound m (RadialAlias.sourceJet (familyInverse d) f p) (fiberShell a b s) (K * C) := by
+  obtain ⟨K, hK, hb⟩ := sourceJet_finiteJets_fiber_loss_three (S := S) d a b p m
+  refine ⟨K, hK, ?_⟩
+  intro f hf C hC s hsource
+  exact hb f hf C hC s (hsource.of_le (by omega))
+
+/-- Every IBP step costs three source-jet orders. The constant is
+chosen before the slow point, source, or frequency. -/
+theorem totalIntegral_finiteJets_fiber_loss_three (d : Direction) {a b : ℝ}
+    (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 3 * p) f (fiberShell a b s) C →
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
-  obtain ⟨B, hB, hb⟩ := sourceJet_finiteJets_fiber (S := S) d a b p m
+  obtain ⟨B, hB, hb⟩ := sourceJet_finiteJets_fiber_loss_three (S := S) d a b p m
   refine ⟨B * (b - a), mul_nonneg hB (sub_nonneg.mpr hab), ?_⟩
   intro f hf C hC s hsource M hM j hj z hz
   have hgood (n : ℕ) := sourceJet_mem (Admissible a b) (familyInverse d)
@@ -145,6 +156,39 @@ theorem totalIntegral_finiteJets_fiber (d : Direction) {a b : ℝ}
       mul_le_mul_of_nonneg_right hnorm (by positivity)
     _ = _ := by ring
 
+/-- Compatibility estimate at the former six-order budget. -/
+theorem totalIntegral_finiteJets_fiber (d : Direction) {a b : ℝ}
+    (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 6 * p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets_fiber_loss_three (S := S) d hab m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf C hC s hsource M hM j hj z hz
+  exact hb f hf C hC s (hsource.of_le (by omega)) M hM j hj z hz
+
+theorem real_totalIntegral_finiteJets_fiber_loss_three (d : Direction) {a b : ℝ}
+    (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+      (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 3 * p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets_fiber_loss_three (S := S) d hab m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf hp hm hs C hC s hsource M hM j hj z hz
+  rw [← norm_iteratedFDeriv_totalIntegral_complexify hf hs]
+  apply hb (complexify f) (admissible_complexify hf hp hm hs) C hC s _ M hM j hj z hz
+  intro i hi x hx
+  rw [norm_iteratedFDeriv_complexify hf]
+  exact hsource i hi x hx
+
+/-- Compatibility estimate at the former six-order budget. -/
 theorem real_totalIntegral_finiteJets_fiber (d : Direction) {a b : ℝ}
     (hab : a ≤ b) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
@@ -154,14 +198,10 @@ theorem real_totalIntegral_finiteJets_fiber (d : Direction) {a b : ℝ}
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
-  obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets_fiber (S := S) d hab m p
+  obtain ⟨K, hK, hb⟩ := real_totalIntegral_finiteJets_fiber_loss_three (S := S) d hab m p
   refine ⟨K, hK, ?_⟩
   intro f hf hp hm hs C hC s hsource M hM j hj z hz
-  rw [← norm_iteratedFDeriv_totalIntegral_complexify hf hs]
-  apply hb (complexify f) (admissible_complexify hf hp hm hs) C hC s _ M hM j hj z hz
-  intro i hi x hx
-  rw [norm_iteratedFDeriv_complexify hf]
-  exact hsource i hi x hx
+  exact hb f hf hp hm hs C hC s (hsource.of_le (by omega)) M hM j hj z hz
 
 theorem realCenterSource_finiteJets_fiber (a b : ℝ) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
@@ -185,17 +225,17 @@ theorem realCenterSource_finiteJets_fiber (a b : ℝ) (m : ℕ) :
 
 /-- Radial mean zero suffices. Subtracting the torus mean changes the exact
 total integral by zero and costs four additional source orders. -/
-theorem real_totalIntegral_finiteJets_fiber_of_mass_zero (d : Direction) {a b : ℝ}
+theorem real_totalIntegral_finiteJets_fiber_of_mass_zero_loss_three (d : Direction) {a b : ℝ}
     (hab : a ≤ b) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
       (∀ s, (∫ R in a..b, sourceMean f (R, s)) = 0) → RadialAlias.RadiallySupported a b f →
       ∀ C : ℝ, 0 ≤ C → ∀ s : S,
-      FiniteJetBound (m + 6 * p + 4) f (fiberShell a b s) C →
+      FiniteJetBound (m + 3 * p + 4) f (fiberShell a b s) C →
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
-  obtain ⟨A, hA, ha⟩ := real_totalIntegral_finiteJets_fiber (S := S) d hab m p
-  obtain ⟨B, hB, hb⟩ := realCenterSource_finiteJets_fiber (S := S) a b (m + 6 * p)
+  obtain ⟨A, hA, ha⟩ := real_totalIntegral_finiteJets_fiber_loss_three (S := S) d hab m p
+  obtain ⟨B, hB, hb⟩ := realCenterSource_finiteJets_fiber (S := S) a b (m + 3 * p)
   refine ⟨A * B, mul_nonneg hA hB, ?_⟩
   intro f hf hp hm hs C hC s hsource M hM j hj z hz
   have he : TransportPrimitive.totalIntegral M ((0 : S), vector d) f =
@@ -206,6 +246,21 @@ theorem real_totalIntegral_finiteJets_fiber_of_mass_zero (d : Direction) {a b : 
     (realCenterSource_zeroMean hf hp) (realCenterSource_supported hs) (B * C) (mul_nonneg hB hC) s
     (hb f hf hp C hC s hsource) M hM j hj z hz
   simpa only [mul_assoc] using hh
+
+/-- Compatibility estimate at the former six-order budget. -/
+theorem real_totalIntegral_finiteJets_fiber_of_mass_zero (d : Direction) {a b : ℝ}
+    (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+      (∀ s, (∫ R in a..b, sourceMean f (R, s)) = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 6 * p + 4) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := real_totalIntegral_finiteJets_fiber_of_mass_zero_loss_three (S := S) d hab m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf hp hm hs C hC s hsource M hM j hj z hz
+  exact hb f hf hp hm hs C hC s (hsource.of_le (by omega)) M hM j hj z hz
 
 end FiberInverse
 
@@ -229,19 +284,19 @@ theorem normalizeSource_mean_integral {c e d : ℝ} (hc : 0 < c) (hce : c < e) (
   simp only [zero_mul, zero_smul, add_zero] at hi
   rw [hi, PressureStream.pressureMass_eq_interval hf hs]
 
-theorem physicalTotal_finiteJets_fiber (direction : Direction) {c e d : ℝ}
+theorem physicalTotal_finiteJets_fiber_loss_three (direction : Direction) {c e d : ℝ}
     (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f →
       RadialAlias.RadiallySupported c e f → SourcePeriodic f →
       (∀ s, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A → ∀ s : S,
-      (∀ j ≤ m + 6 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+      (∀ j ≤ m + 3 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
         ‖iteratedFDeriv ℝ j f (R, (s, Y))‖ ≤ A) →
       ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.1 ∈ Icc rlo rhi → z.2.1 = s → ∀ j ≤ m,
         ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
           K * A * (|M|⁻¹) ^ p := by
   obtain ⟨KN, hKN, hbN⟩ := VariableGaugeMean.normalizeSource_unweighted_fiber (S := S)
-    hc hce hd (m + 6 * p + 4)
-  obtain ⟨KT, hKT, hbT⟩ := real_totalIntegral_finiteJets_fiber_of_mass_zero (S := S) direction
+    hc hce hd (m + 3 * p + 4)
+  obtain ⟨KT, hKT, hbT⟩ := real_totalIntegral_finiteJets_fiber_of_mass_zero_loss_three (S := S) direction
     (Real.rpow_le_rpow hc.le hce.le hd.le) m p
   obtain ⟨KP, hKP, hbP⟩ := RadialPullback.radial_comp_finiteJets_uniform
     (E := S × Plane) (V := ℝ) rlo rhi (RadialPullback.powerChart_contDiff hc d) m
@@ -253,7 +308,7 @@ theorem physicalTotal_finiteJets_fiber (direction : Direction) {c e d : ℝ}
   have hmN (t : S) : (∫ u in (c ^ d)..(e ^ d),
       sourceMean (RadialPullback.normalizeSource d c f) (u, t)) = 0 := by
     rw [normalizeSource_mean_integral hc hce hd hf hs, hm]
-  have hbound : FiniteJetBound (m + 6 * p + 4) (RadialPullback.normalizeSource d c f)
+  have hbound : FiniteJetBound (m + 3 * p + 4) (RadialPullback.normalizeSource d c f)
       (fiberShell (c ^ d) (e ^ d) s) (KN * A) := by
     intro k hk w hw
     exact hbN f hf hs A hA s hin w hw.2 k hk
@@ -265,6 +320,22 @@ theorem physicalTotal_finiteJets_fiber (direction : Direction) {c e d : ℝ}
       (RadialPullback.powerChart d c) z) hzs) j hj
   exact hh.trans_eq (by ring)
 
+/-- Compatibility estimate at the former six-order budget. -/
+theorem physicalTotal_finiteJets_fiber (direction : Direction) {c e d : ℝ}
+    (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f →
+      RadialAlias.RadiallySupported c e f → SourcePeriodic f →
+      (∀ s, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A → ∀ s : S,
+      (∀ j ≤ m + 6 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (s, Y))‖ ≤ A) →
+      ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.1 ∈ Icc rlo rhi → z.2.1 = s → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := physicalTotal_finiteJets_fiber_loss_three (S := S) direction hc hce hd rlo rhi m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf hs hp hm A hA s hin M hM z hz hzs j hj
+  exact hb f hf hs hp hm A hA s (fun k hk R hR Y => hin k (by omega) R hR Y) M hM z hz hzs j hj
+
 omit [NormedAddCommGroup S] [NormedSpace ℝ S] [FiniteDimensional ℝ S] in
 theorem pressureMass_localize (χ : S → ℝ) (f : Point S → ℝ) (s : S) :
     PressureStream.pressureMass (PhysicalMeanDomain.localize χ f) s =
@@ -275,18 +346,18 @@ theorem pressureMass_localize (χ : S → ℝ) (f : Point S → ℝ) (s : S) :
 
 /-- Slow localization is removed by germ equality. No derivative bound on
 the auxiliary slow cutoff enters the constant. -/
-theorem physicalTotal_finiteJets_local (direction : Direction) {c e d : ℝ}
+theorem physicalTotal_finiteJets_local_loss_three (direction : Direction) {c e d : ℝ}
     (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (U : Set S), IsOpen U → ∀ (f : Point S → ℝ),
       ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U) →
       PhysicalMeanDomain.SupportedOn c e U f → PhysicalMeanDomain.PeriodicOn U f →
       (∀ s ∈ U, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A →
       ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.2.1 ∈ U → z.1 ∈ Icc rlo rhi →
-      (∀ j ≤ m + 6 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+      (∀ j ≤ m + 3 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
         ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
         ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
           K * A * (|M|⁻¹) ^ p := by
-  obtain ⟨K, hK, hb⟩ := physicalTotal_finiteJets_fiber (S := S) direction hc hce hd rlo rhi m p
+  obtain ⟨K, hK, hb⟩ := physicalTotal_finiteJets_fiber_loss_three (S := S) direction hc hce hd rlo rhi m p
   refine ⟨K, hK, ?_⟩
   intro U hU f hf hs hp hm A hA M hM z hz hR hin j hj
   obtain ⟨χ, _, hχs, hχf, he⟩ := PhysicalMeanDomain.exists_fiber_localization hU hz hf
@@ -304,6 +375,23 @@ theorem physicalTotal_finiteJets_local (direction : Direction) {c e d : ℝ}
     j z.1 z.2.2] at hbound
   exact hbound
 
+/-- Compatibility estimate at the former six-order budget. -/
+theorem physicalTotal_finiteJets_local (direction : Direction) {c e d : ℝ}
+    (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (U : Set S), IsOpen U → ∀ (f : Point S → ℝ),
+      ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U) →
+      PhysicalMeanDomain.SupportedOn c e U f → PhysicalMeanDomain.PeriodicOn U f →
+      (∀ s ∈ U, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A →
+      ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.2.1 ∈ U → z.1 ∈ Icc rlo rhi →
+      (∀ j ≤ m + 6 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := physicalTotal_finiteJets_local_loss_three (S := S) direction hc hce hd rlo rhi m p
+  refine ⟨K, hK, ?_⟩
+  intro U hU f hf hs hp hm A hA M hM z hz hR hin j hj
+  exact hb U hU f hf hs hp hm A hA M hM z hz hR (fun k hk R hR Y => hin k (by omega) R hR Y) j hj
+
 end PhysicalIntegral
 
 section MovingAlias
@@ -312,19 +400,19 @@ open VariableGaugeMean LocalSignedRequest WeightedClasses
 
 /-- Source-uniform arbitrary inverse-frequency gain for the actual moving
 alias. The input seminorm uses one entire slow fiber, never all slow space. -/
-theorem compactAlias_finiteJets_local {coord a b d : ℝ} (U : SlowRegion coord)
+theorem compactAlias_finiteJets_local_loss_three {coord a b d : ℝ} (U : SlowRegion coord)
     (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point Plane → ℝ),
       ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U.carrier) →
       SupportedGauge a b (qLength coord) U.carrier f → PhysicalMeanDomain.PeriodicOn U.carrier f →
       (∀ s ∈ U.carrier, PressureStream.pressureMass f s = 0) →
       ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 → ∀ z : Point Plane, z.2.1 ∈ U.carrier →
-      (∀ j ≤ m + 6 * p + 4, ∀ R : ℝ, ∀ Y : Plane,
+      (∀ j ≤ m + 3 * p + 4, ∀ R : ℝ, ∀ Y : Plane,
         ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
         ‖iteratedFDeriv ℝ j (compactAlias d a b M (qLength coord) (vector direction) f) z‖ ≤
           K * A * (|M|⁻¹) ^ p := by
   obtain ⟨c, e, _, hc, hce, _, hl, hleft, hright, _⟩ := qLength_reference_bounds U ha hab
-  obtain ⟨K, hK, hbK⟩ := physicalTotal_finiteJets_local (S := Plane) direction hc hce hd c e m p
+  obtain ⟨K, hK, hbK⟩ := physicalTotal_finiteJets_local_loss_three (S := Plane) direction hc hce hd c e m p
   let V : Set (Point Plane) := {z | z.2.1 ∈ U.carrier ∧ z.1 ∈ Icc c e}
   obtain ⟨B, hB, hbB⟩ := cutoffRadialDerivative_q_finiteJets U.coord_pos U.coord_lt_one U.qlo_pos
     ha d b (V := V) (fun z hz => U.time_pos z.2.1 hz.1) (fun z hz => U.q_mem z.2.1 hz.1)
@@ -357,6 +445,23 @@ theorem compactAlias_finiteJets_local {coord a b d : ℝ} (U : SlowRegion coord)
       (compactAlias_q_contDiffOn U ha hab hd M (vector direction) hf hs) hAfixed hz hr j, norm_zero]
     positivity
 
+/-- Compatibility estimate at the former six-order budget. -/
+theorem compactAlias_finiteJets_local {coord a b d : ℝ} (U : SlowRegion coord)
+    (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point Plane → ℝ),
+      ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U.carrier) →
+      SupportedGauge a b (qLength coord) U.carrier f → PhysicalMeanDomain.PeriodicOn U.carrier f →
+      (∀ s ∈ U.carrier, PressureStream.pressureMass f s = 0) →
+      ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 → ∀ z : Point Plane, z.2.1 ∈ U.carrier →
+      (∀ j ≤ m + 6 * p + 4, ∀ R : ℝ, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (compactAlias d a b M (qLength coord) (vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := compactAlias_finiteJets_local_loss_three U ha hab hd direction m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf hs hp hm A hA M hM z hz hin j hj
+  exact hb f hf hs hp hm A hA M hM z hz (fun k hk R Y => hin k (by omega) R Y) j hj
+
 theorem localBandJets_compactAlias_gain {coord a b d α κ B : ℝ} (U : SlowRegion coord)
     (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction)
     (ε L M : ℕ → ℝ) (hε : ∀ n, 0 < ε n) (hεone : ∀ n, ε n ≤ 1) (hL : ∀ n, 1 ≤ L n)
@@ -375,8 +480,8 @@ theorem localBandJets_compactAlias_gain {coord a b d α κ B : ℝ} (U : SlowReg
     have hh := (div_lt_iff₀ hκ).mp hpnat
     nlinarith
   intro m
-  obtain ⟨K, hK, hbK⟩ := compactAlias_finiteJets_local U ha hab hd direction m p
-  obtain ⟨C, hC, k, hbC⟩ := hsource (m + 6 * p + 4)
+  obtain ⟨K, hK, hbK⟩ := compactAlias_finiteJets_local_loss_three U ha hab hd direction m p
+  obtain ⟨C, hC, k, hbC⟩ := hsource (m + 3 * p + 4)
   refine ⟨K * C * B ^ p, by positivity, k + q * p, ?_⟩
   intro n z hz j hj
   have hA : 0 ≤ C * ε n ^ α * L n ^ k :=
