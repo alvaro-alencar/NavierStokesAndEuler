@@ -155,3 +155,7 @@ Quasiperiodic Forcing. These establish classical small-divisor/averaging
 methods. The initial search did not establish priority for this exact
 full-line finite-order endpoint plus sharpness statement. No assertion of
 literature novelty is justified yet.
+
+## 6. Second arithmetic stage
+
+The first run [48609533217](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48609533217) failed in the elaboration of the bin offset and the explicit summand for Finset.sum_image; the bin bounds and telescoping tail inequalities themselves compiled with the standard axioms. The correction is 75e5cba6b9eeb0ca9690144361474266bc9a3795. The new stage adds the two-sign packing and tail estimates and derives actual frequency-ball estimates using the existing Diophantine difference bound. These six additional declarations, plus the eight original declarations, are pending strict CI. No change to the analytic endpoint or sharpness target is claimed. The fully combined bound m+2p+min(p,1) has separately passed Comparator/Nanoda in [48605259456](https://github.com/alvaro-alencar/NavierStokesAndEuler/actions/runs/48605259456).

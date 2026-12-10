@@ -26,7 +26,7 @@ jobs:
           lint: 'false'
           use-mathlib-cache: 'true'
       - name: Build actual dependencies
-        run: lake build +NavierStokes.TwoDerivative.SeparatedReciprocalSum
+        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall
       - name: Strict arithmetic proof and axiom audit
         shell: bash
         run: |
@@ -36,7 +36,7 @@ jobs:
           import re
           from pathlib import Path
           log = Path('endpoint-arithmetic.log').read_text()
-          expected = set(["ProofAudit.EndpointOscillatory.bin_lower","ProofAudit.EndpointOscillatory.bin_upper","ProofAudit.EndpointOscillatory.bin_injOn","ProofAudit.EndpointOscillatory.positive_separated_count_le","ProofAudit.EndpointOscillatory.inverse_square_step","ProofAudit.EndpointOscillatory.shifted_inverse_square_range_le","ProofAudit.EndpointOscillatory.shifted_inverse_square_finset_le","ProofAudit.EndpointOscillatory.positive_separated_tail_le"])
+          expected = set(["ProofAudit.EndpointOscillatory.bin_lower","ProofAudit.EndpointOscillatory.bin_upper","ProofAudit.EndpointOscillatory.bin_injOn","ProofAudit.EndpointOscillatory.positive_separated_count_le","ProofAudit.EndpointOscillatory.inverse_square_step","ProofAudit.EndpointOscillatory.shifted_inverse_square_range_le","ProofAudit.EndpointOscillatory.shifted_inverse_square_finset_le","ProofAudit.EndpointOscillatory.positive_separated_tail_le","ProofAudit.EndpointOscillatory.signed_separated_count_le","ProofAudit.EndpointOscillatory.signed_separated_tail_le","ProofAudit.EndpointOscillatory.abs_ge_inv_of_reciprocal_le","ProofAudit.EndpointOscillatory.symbol_ball_separation","ProofAudit.EndpointOscillatory.symbol_ball_near_count","ProofAudit.EndpointOscillatory.symbol_ball_far_tail"])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
