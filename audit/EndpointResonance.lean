@@ -34,9 +34,10 @@ theorem coefficient_mode_zero {k : Frequency} (hk : k ≠ 0) :
   rw [he, SmoothFourierData.coefficient_lift_eq_torus]
   unfold SmoothFourierData.torusCoefficient
   have hzero (z : Torus) : torusMode (-(0 : Frequency)) z = 1 := by
-    simp [torusMode, fourier_zero]
+    simp [torusMode]
   simp_rw [hzero, one_mul]
-  rw [integral_torusMode, if_neg hk]
+  rw [integral_torusMode]
+  simp [hk]
 
 theorem coefficient_const_mul (f : Plane → ℂ) (c : ℂ) (k : Frequency) :
     SmoothFourierData.coefficient (fun Y => c * f Y) k =
@@ -92,7 +93,7 @@ theorem resonanceSource_zeroMean (d : Direction) {k : Frequency} (hk : k ≠ 0)
 theorem resonanceSource_norm (d : Direction) (k : Frequency) (M : ℝ)
     (ψ : ℝ → ℂ) (z : ℝ × Plane) :
     ‖resonanceSource d k M ψ z‖ = ‖ψ z.1‖ := by
-  simp [resonanceSource, norm_mul, norm_mode]
+  simp [resonanceSource, norm_mode]
 
 /-- Exact cancellation of the moving phase in the actual whole-line translated integral. -/
 theorem resonance_totalIntegral (d : Direction) (k : Frequency) (M : ℝ)
