@@ -1,0 +1,56 @@
+name: Endpoint Fourier reconstruction
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointReconstruction.lean'
+      - '.github/workflows/endpoint-reconstruction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.ParametricTorusInverse
+      - name: Strict reconstruction and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean/audit
+          lake env lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointOscillatory.olean audit/EndpointOscillatory.lean
+          lake env lean --root="$PWD" -DwarningAsError=true audit/EndpointReconstruction.lean 2>&1 | tee endpoint-reconstruction.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-reconstruction.log').read_text()
+          expected = set(["ProofAudit.EndpointReconstruction.translatedTerm_continuous","ProofAudit.EndpointReconstruction.translatedTerm_norm","ProofAudit.EndpointReconstruction.translatedTerm_sum","ProofAudit.EndpointReconstruction.translatedTerm_integral","ProofAudit.EndpointReconstruction.translatedTerm_integral_norm_summable","ProofAudit.EndpointReconstruction.totalIntegral_eq_tsum_translatedTerm","ProofAudit.EndpointReconstruction.oscIntegral_coeff_summable_norm","ProofAudit.EndpointReconstruction.totalIntegral_norm_le_of_finite_osc_sums"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-reconstruction
+          path: endpoint-reconstruction.log
+          if-no-files-found: ignore
