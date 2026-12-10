@@ -1,0 +1,70 @@
+name: Combined IBP - strict Lean and axiom audit
+on:
+  push:
+    branches: [research/combined-ibp]
+    paths:
+      - 'NavierStokes/Research/**'
+      - 'audit/CombinedIBPAudit.lean'
+      - '.github/workflows/combined-ibp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  combined:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged existing production sources and pinned challenge
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=4b56cc183a0e4e1971463c4e5efa72dd42e498bc
+          git diff --exit-code "$BASE" HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain NavierStokes.lean
+          git diff --exit-code "$BASE" HEAD -- NavierStokes ':!NavierStokes/Research'
+          test "$(git hash-object NavierStokes/Research/ZeroLossCentering.lean)" = d7374adedbcc6c8526177601a31289100887fe24
+          test "$(git hash-object NavierStokes/Research/DirectInversePowers.lean)" = dc64b75de7ce301757f47cd0122df8f3bea6e0e4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build dependencies and both audited research modules
+        run: lake build +NavierStokes.Research.ZeroLossCentering +NavierStokes.Research.DirectInversePowers
+      - name: Strictly compile combined module
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true NavierStokes/Research/CombinedIBP.lean 2>&1 | tee combined-compile.log
+          lake build +NavierStokes.Research.CombinedIBP
+      - name: Check all constituent and combined declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/CombinedIBPAudit.lean 2>&1 | tee combined-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('combined-axioms.log').read_text()
+          expected = set(["ProofAudit.ZeroLossCentering.iteratedFDeriv_translateAverage","ProofAudit.ZeroLossCentering.norm_jet_translateAverage_le","ProofAudit.ZeroLossCentering.liftedAverage_eq_mean","ProofAudit.ZeroLossCentering.norm_jet_liftedAverage_le","ProofAudit.ZeroLossCentering.realCentered_jet_le_two","ProofAudit.ZeroLossCentering.realCentered_finiteJets_zero","ProofAudit.ZeroLossCentering.realCenterSource_finiteJets_zero","ProofAudit.ZeroLossCentering.realCenterSource_finiteJets_fiber_zero","ProofAudit.ZeroLossCentering.real_exactAlias_finiteJets_of_integratedMean_zero_center_zero","ProofAudit.ZeroLossCentering.real_totalIntegral_finiteJets_fiber_of_mass_zero_center_zero","ProofAudit.ZeroLossCentering.physicalTotal_finiteJets_fiber_center_zero","ProofAudit.ZeroLossCentering.physicalTotal_finiteJets_local_center_zero","ProofAudit.ZeroLossCentering.compactAlias_finiteJets_local_center_zero","ProofAudit.DirectInversePowers.squareBound_mul_linear","ProofAudit.DirectInversePowers.squareBound_positive_powers","ProofAudit.DirectInversePowers.inverse_power_growth","ProofAudit.DirectInversePowers.inverse_power_squareBound","ProofAudit.DirectInversePowers.inverse_power_finiteJets","ProofAudit.DirectInversePowers.torusMode_mul","ProofAudit.DirectInversePowers.torusCoefficient_series","ProofAudit.DirectInversePowers.planeCoefficient_series","ProofAudit.DirectInversePowers.coefficient_applyMultiplier","ProofAudit.DirectInversePowers.inverse_applyMultiplier","ProofAudit.DirectInversePowers.radialJet_smooth","ProofAudit.DirectInversePowers.radialJet_periodic","ProofAudit.DirectInversePowers.radialJet_bound","ProofAudit.DirectInversePowers.toProduct_sourceJet_power","ProofAudit.DirectInversePowers.sourceJet_finiteJets_fiber_direct","ProofAudit.DirectInversePowers.totalIntegral_finiteJets_fiber_direct","ProofAudit.DirectInversePowers.real_totalIntegral_finiteJets_fiber_direct","ProofAudit.CombinedIBP.sourceJet_finiteJets_fiber_sharp","ProofAudit.CombinedIBP.totalIntegral_finiteJets_fiber_sharp","ProofAudit.CombinedIBP.real_totalIntegral_finiteJets_fiber_sharp","ProofAudit.CombinedIBP.totalIntegral_finiteJets_sharp","ProofAudit.CombinedIBP.exactAlias_finiteJets_sharp","ProofAudit.CombinedIBP.real_totalIntegral_finiteJets_sharp","ProofAudit.CombinedIBP.real_exactAlias_finiteJets_sharp","ProofAudit.CombinedIBP.real_exactAlias_finiteJets_of_integratedMean_zero_sharp","ProofAudit.CombinedIBP.real_totalIntegral_finiteJets_fiber_of_mass_zero_sharp","ProofAudit.CombinedIBP.physicalTotal_finiteJets_fiber_sharp","ProofAudit.CombinedIBP.physicalTotal_finiteJets_local_sharp","ProofAudit.CombinedIBP.meanClass_alias_superflat_sharp","ProofAudit.CombinedIBP.compactAlias_finiteJets_local_sharp","ProofAudit.CombinedIBP.localBandJets_compactAlias_gain_sharp"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve audit logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: combined-ibp-lean
+          path: |
+            combined-compile.log
+            combined-axioms.log
+          if-no-files-found: ignore
