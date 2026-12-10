@@ -1,0 +1,54 @@
+name: Endpoint dyadic finite partition
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointDyadic.lean'
+      - '.github/workflows/endpoint-dyadic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  partition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify original sources and dependency pins
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall
+      - name: Strict finite-partition and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/EndpointDyadic.lean 2>&1 | tee endpoint-dyadic.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-dyadic.log').read_text()
+          expected = set(["ProofAudit.EndpointDyadic.nat_le_two_pow","ProofAudit.EndpointDyadic.finite_frequency_radius","ProofAudit.EndpointDyadic.geometric_half_sum","ProofAudit.EndpointDyadic.high_shell_sum_truncated","ProofAudit.EndpointDyadic.high_shell_sum_uniform","ProofAudit.EndpointDyadic.all_frequency_sum_uniform"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-dyadic
+          path: endpoint-dyadic.log
+          if-no-files-found: ignore
