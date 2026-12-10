@@ -322,18 +322,18 @@ open NavierStokes.VariableGaugeMean NavierStokes.LocalSignedRequest NavierStokes
 
 theorem compactAlias_finiteJets_local_center_zero {coord a b d : ℝ} (U : SlowRegion coord)
     (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point Plane → ℝ),
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point TorusInverse.Plane → ℝ),
       ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U.carrier) →
       SupportedGauge a b (qLength coord) U.carrier f → PhysicalMeanDomain.PeriodicOn U.carrier f →
       (∀ s ∈ U.carrier, PressureStream.pressureMass f s = 0) →
-      ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 → ∀ z : Point Plane, z.2.1 ∈ U.carrier →
-      (∀ j ≤ m + 3 * p, ∀ R : ℝ, ∀ Y : Plane,
+      ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 → ∀ z : GaugeAliasDecay.Point TorusInverse.Plane, z.2.1 ∈ U.carrier →
+      (∀ j ≤ m + 3 * p, ∀ R : ℝ, ∀ Y : TorusInverse.Plane,
         ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
         ‖iteratedFDeriv ℝ j (compactAlias d a b M (qLength coord) (vector direction) f) z‖ ≤
           K * A * (|M|⁻¹) ^ p := by
   obtain ⟨c, e, _, hc, hce, _, hl, hleft, hright, _⟩ := qLength_reference_bounds U ha hab
-  obtain ⟨K, hK, hbK⟩ := physicalTotal_finiteJets_local_center_zero (S := Plane) direction hc hce hd c e m p
-  let V : Set (Point Plane) := {z | z.2.1 ∈ U.carrier ∧ z.1 ∈ Icc c e}
+  obtain ⟨K, hK, hbK⟩ := physicalTotal_finiteJets_local_center_zero (S := TorusInverse.Plane) direction hc hce hd c e m p
+  let V : Set (GaugeAliasDecay.Point TorusInverse.Plane) := {z | z.2.1 ∈ U.carrier ∧ z.1 ∈ Icc c e}
   obtain ⟨B, hB, hbB⟩ := cutoffRadialDerivative_q_finiteJets U.coord_pos U.coord_lt_one U.qlo_pos
     ha d b (V := V) (fun z hz => U.time_pos z.2.1 hz.1) (fun z hz => U.q_mem z.2.1 hz.1)
     (fun _ hz => hz.2) m
@@ -351,7 +351,7 @@ theorem compactAlias_finiteJets_local_center_zero {coord a b d : ℝ} (U : SlowR
   · have hJ := physicalTotal_contDiffOn (M := M) hc hce hd (vector direction) U.isOpen hf hfixed
     have he : compactAlias d a b M (qLength coord) (vector direction) f =ᶠ[𝓝 z]
         (fun x => cutoffRadialDerivative d a b (qLength coord) x *
-          PressureStream.physicalTotal d c M ((0 : Plane), vector direction) f x) := by
+          PressureStream.physicalTotal d c M ((0 : TorusInverse.Plane), vector direction) f x) := by
       filter_upwards [(PhysicalMeanDomain.slowDomain_open U.isOpen).mem_nhds hz] with x hx
       exact compactAlias_reference hc ha hab hd (qLength coord) (vector direction) hl hleft hs x hx
     rw [MeanRankUpdate.iteratedFDeriv_congr_germ he j]
