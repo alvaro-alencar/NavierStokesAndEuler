@@ -56,7 +56,8 @@ theorem fiberFixedDeriv_periodic {f : FiberPoint S → ℂ} (hp : SourcePeriodic
   let a : FiberPoint S := (0, (0, ((k.1 : ℝ), (k.2 : ℝ))))
   have he : (fun z : FiberPoint S => f (z + a)) = f := by
     funext z
-    simpa only [a, Prod.mk_add_mk, add_zero] using hp z.1 z.2.1 z.2.2 k
+    rcases z with ⟨U', s', Y'⟩
+    simpa only [a, Prod.mk_add_mk, add_zero] using hp U' s' Y' k
   have h := congrArg (fun g : FiberPoint S → ℂ => fderiv ℝ g (U,(s,Y))) he
   rw [fderiv_comp_add_right] at h
   simpa only [TransportPrimitive.fixedDeriv, a, Prod.mk_add_mk, add_zero] using
@@ -168,7 +169,7 @@ theorem norm_radialSlice_jet_le {f : FiberPoint S → ℂ} (hf : ContDiff ℝ �
     apply L.opNorm_le_bound zero_le_one
     intro x
     rw [hL]
-    simp [Prod.norm_def, max_eq_right (norm_nonneg x.2)]
+    simp [Prod.norm_def]
   let g : FiberPoint S → ℂ := fun x => f (x + (0,(s,0)))
   have hg : ContDiff ℝ ∞ g := hf.comp (contDiff_id.add contDiff_const)
   have he : radialSlice f s = g ∘ L := by

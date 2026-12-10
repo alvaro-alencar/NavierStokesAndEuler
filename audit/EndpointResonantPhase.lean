@@ -88,7 +88,7 @@ theorem movingPhase_norm_le (d : Direction) (k : Frequency) (M : ℝ)
     have he : |M| * |z.1| * (‖omega‖ * |symbol d k|) =
         ‖omega‖ * (|M| * |symbol d k|) * |z.1| := by ring
     rw [he, hscale]
-    exact mul_le_mul_of_nonneg_left hz0 (by positivity)
+    exact mul_le_mul_of_nonneg_left hz0 (mul_nonneg (norm_nonneg _) (weight_pos _).le)
   rw [movingPhase_apply, map_sub]
   exact (norm_sub_le _ _).trans ((add_le_add hp hrad).trans_eq (by ring))
 
