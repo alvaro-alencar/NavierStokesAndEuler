@@ -82,8 +82,9 @@ jobs:
           section FixedFiber
           variable {S : Type} [NormedAddCommGroup S] [NormedSpace ℝ S] [FiniteDimensional ℝ S]
           
+          -- Use the identical spelling of definitionally equal physical point types.
           theorem sourceJet_finiteJets_fiber_sharp (d : Direction) (a b : ℝ) (p m : ℕ) :
-              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ), Admissible a b f →
                 ∀ C : ℝ, 0 ≤ C → ∀ s : S,
                 FiniteJetBound (m + 2 * p + min p 1) f (fiberShell a b s) C →
                 FiniteJetBound m (RadialAlias.sourceJet (familyInverse d) f p) (fiberShell a b s) (K * C) := by
@@ -91,21 +92,21 @@ jobs:
           
           theorem totalIntegral_finiteJets_fiber_sharp (d : Direction) {a b : ℝ}
               (hab : a ≤ b) (m p : ℕ) :
-              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℂ), Admissible a b f →
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point S → ℂ), Admissible a b f →
                 ∀ C : ℝ, 0 ≤ C → ∀ s : S,
                 FiniteJetBound (m + 2 * p + min p 1) f (fiberShell a b s) C →
-                ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+                ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : GaugeAliasDecay.Point S, z.2.1 = s →
                   ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
                     K * C * (|M|⁻¹) ^ p := by
             sorry
           
           theorem real_totalIntegral_finiteJets_fiber_sharp (d : Direction) {a b : ℝ}
               (hab : a ≤ b) (m p : ℕ) :
-              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
                 (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
                 ∀ C : ℝ, 0 ≤ C → ∀ s : S,
                 FiniteJetBound (m + 2 * p + min p 1) f (fiberShell a b s) C →
-                ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+                ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : GaugeAliasDecay.Point S, z.2.1 = s →
                   ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
                     K * C * (|M|⁻¹) ^ p := by
             sorry
