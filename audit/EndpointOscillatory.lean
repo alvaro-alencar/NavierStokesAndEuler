@@ -329,7 +329,8 @@ theorem ball_reciprocal_power_square_bound (d : Direction) (s : Finset Frequency
     _ = ∑ k ∈ s, (|symbol d k|⁻¹ ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
       apply Finset.sum_congr rfl
       intro k hk
-      rw [pow_succ, mul_pow, inv_pow, sq_abs]
+      rw [show |symbol d k|⁻¹ ^ (q + 1) = |symbol d k|⁻¹ ^ q * |symbol d k|⁻¹ from pow_succ _ _]
+      rw [mul_pow, inv_pow, sq_abs]
     _ ≤ ∑ k ∈ s, ((6 * R) ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
       apply Finset.sum_le_sum
       intro k hk
@@ -368,6 +369,145 @@ theorem low_shell_coeff_bound (d : Direction) (s : Finset Frequency)
         (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     _ = _ := by rw [Real.sqrt_sq hB, mul_comm]
 
+
+/-! ## Critical scale and high-shell budgets
+
+Use H = sqrt |M|, L = H². A high shell has R >= H and
+symbol threshold T = R/H². Keeping H explicit avoids fractional
+powers throughout the geometric summation.
+-/
+
+theorem near_threshold_sqrt_le (H R : ℝ) (hH : 0 < H) (hR : H ≤ R) :
+    Real.sqrt (2 * (1 + 12 * (2 * R) * (R / H ^ 2))) ≤ 8 * (R / H) := by
+  have hratio : 1 ≤ R / H := (le_div_iff₀ hH).mpr (by simpa using hR)
+  have hs : 1 ≤ (R / H) ^ 2 := by
+    nlinarith [mul_nonneg (sub_nonneg.mpr hratio) (show 0 ≤ R / H + 1 by linarith)]
+  have he : R * (R / H ^ 2) = (R / H) ^ 2 := by
+    field_simp [ne_of_gt hH]
+  have hle : 2 * (1 + 12 * (2 * R) * (R / H ^ 2)) ≤ (8 * (R / H)) ^ 2 := by
+    calc
+      _ = 2 + 48 * (R / H) ^ 2 := by
+        rw [show 12 * (2 * R) * (R / H ^ 2) = 24 * (R * (R / H ^ 2)) by ring, he]
+        ring
+      _ ≤ _ := by nlinarith
+  exact (Real.sqrt_le_sqrt hle).trans_eq (Real.sqrt_sq (by positivity))
+
+theorem far_threshold_sqrt_le (H R : ℝ) (hH : 0 < H) (hR : H ≤ R) :
+    Real.sqrt (2 * (((R / H ^ 2) ^ 2)⁻¹ + 12 * (2 * R) * (R / H ^ 2)⁻¹)) ≤ 8 * H := by
+  have hRp : 0 < R := hH.trans_le hR
+  have hT : 0 < R / H ^ 2 := by positivity
+  have hinv : (R / H ^ 2)⁻¹ ≤ H := by
+    rw [inv_div]
+    apply (div_le_iff₀ hRp).mpr
+    rw [pow_two]
+    exact mul_le_mul_of_nonneg_left hR hH.le
+  have hs : ((R / H ^ 2) ^ 2)⁻¹ ≤ H ^ 2 := by
+    rw [← inv_pow]
+    exact pow_le_pow_left₀ (inv_nonneg.mpr hT.le) hinv 2
+  have he : R * (R / H ^ 2)⁻¹ = H ^ 2 := by
+    rw [inv_div]
+    field_simp [ne_of_gt hRp]
+  have hle : 2 * (((R / H ^ 2) ^ 2)⁻¹ + 12 * (2 * R) * (R / H ^ 2)⁻¹) ≤ (8 * H) ^ 2 := by
+    rw [show 12 * (2 * R) * (R / H ^ 2)⁻¹ = 24 * (R * (R / H ^ 2)⁻¹) by ring, he]
+    nlinarith [sq_nonneg H]
+  exact (Real.sqrt_le_sqrt hle).trans_eq (Real.sqrt_sq (by positivity))
+
+/-- The near-resonant high-shell estimate with the critical threshold. -/
+theorem high_near_scaled (d : Direction) (s : Finset Frequency)
+    (a : Frequency → ℂ) (r : ℕ) {H R B : ℝ}
+    (hH : 0 < H) (hR : H ≤ R) (hB : 0 ≤ B)
+    (hlo : ∀ k ∈ s, R ≤ weight k) (hhi : ∀ k ∈ s, weight k ≤ 2 * R)
+    (hnear : ∀ k ∈ s, |symbol d k| ≤ R / H ^ 2)
+    (ha : ∑ k ∈ s, (weight k ^ (r + 1) * ‖a k‖) ^ 2 ≤ B ^ 2) :
+    ∑ k ∈ s, ‖a k‖ ≤ 8 * B * H⁻¹ * (R ^ r)⁻¹ := by
+  have hRp := hH.trans_le hR
+  have hh := near_shell_coeff_bound d s a (r + 1) hRp
+    (show 0 ≤ R / H ^ 2 by positivity) hB hlo hhi hnear ha
+  calc
+    _ ≤ (B * (R ^ (r + 1))⁻¹) * (8 * (R / H)) :=
+      hh.trans (mul_le_mul_of_nonneg_left (near_threshold_sqrt_le H R hH hR) (by positivity))
+    _ = _ := by
+      rw [pow_succ, mul_inv_rev]
+      field_simp [ne_of_gt hH, ne_of_gt hRp]
+      <;> ring
+
+/-- The far-resonant high-shell estimate after one radial integration. -/
+theorem high_far_scaled (d : Direction) (s : Finset Frequency)
+    (a : Frequency → ℂ) (r : ℕ) {H R B : ℝ}
+    (hH : 0 < H) (hR : H ≤ R) (hB : 0 ≤ B)
+    (hlo : ∀ k ∈ s, R ≤ weight k) (hhi : ∀ k ∈ s, weight k ≤ 2 * R)
+    (hfar : ∀ k ∈ s, R / H ^ 2 ≤ |symbol d k|)
+    (ha : ∑ k ∈ s, (weight k ^ r * ‖a k‖) ^ 2 ≤ B ^ 2) :
+    (H ^ 2)⁻¹ * ∑ k ∈ s, |symbol d k|⁻¹ * ‖a k‖ ≤
+      8 * B * H⁻¹ * (R ^ r)⁻¹ := by
+  have hRp := hH.trans_le hR
+  have hh := far_shell_coeff_bound d s a r hRp
+    (show 0 < R / H ^ 2 by positivity) hB hlo hhi hfar ha
+  calc
+    _ ≤ (H ^ 2)⁻¹ * ((B * (R ^ r)⁻¹) * (8 * H)) := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      exact hh.trans (mul_le_mul_of_nonneg_left (far_threshold_sqrt_le H R hH hR) (by positivity))
+    _ = _ := by
+      field_simp [ne_of_gt hH]
+      <;> ring
+
+theorem high_radius_pow_inv_le (H : ℝ) (hH : 0 < H) (j r : ℕ)
+    (hr : 1 ≤ r) :
+    ((H * (2 : ℝ) ^ j) ^ r)⁻¹ ≤ (H ^ r)⁻¹ * (1 / 2 : ℝ) ^ j := by
+  have hh : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ j := by positivity
+  have hu : (1 / 2 : ℝ) ^ j ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
+  have hp : ((1 / 2 : ℝ) ^ j) ^ r ≤ (1 / 2 : ℝ) ^ j := by
+    calc
+      _ ≤ ((1 / 2 : ℝ) ^ j) ^ 1 := pow_le_pow_of_le_one hh hu hr
+      _ = _ := pow_one _
+  have he : ((2 : ℝ) ^ j)⁻¹ = (1 / 2 : ℝ) ^ j := by
+    rw [← inv_pow, one_div]
+  calc
+    _ = (H ^ r)⁻¹ * (((2 : ℝ) ^ j)⁻¹) ^ r := by
+      rw [mul_pow, mul_inv_rev, inv_pow]
+      ring
+    _ ≤ _ := by
+      rw [he]
+      exact mul_le_mul_of_nonneg_left hp (by positivity)
+
+/-- With the high-shell index r=2p-1, one geometric half per shell suffices. -/
+theorem high_shell_geometric (H B : ℝ) (hH : 0 < H) (hB : 0 ≤ B)
+    (j r : ℕ) (hr : 1 ≤ r) :
+    8 * B * H⁻¹ * ((H * (2 : ℝ) ^ j) ^ r)⁻¹ ≤
+      (8 * B * (H ^ (r + 1))⁻¹) * (1 / 2 : ℝ) ^ j := by
+  calc
+    _ ≤ 8 * B * H⁻¹ * ((H ^ r)⁻¹ * (1 / 2 : ℝ) ^ j) :=
+      mul_le_mul_of_nonneg_left (high_radius_pow_inv_le H hH j r hr) (by positivity)
+    _ = _ := by rw [pow_succ, mul_inv_rev]; ring
+
+theorem geometric_half_range_le_two (n : ℕ) :
+    ∑ j ∈ Finset.range n, (1 / 2 : ℝ) ^ j ≤ 2 := by
+  have h : ∑ j ∈ Finset.range n, (1 / 2 : ℝ) ^ j =
+      2 - 2 * (1 / 2 : ℝ) ^ n := by
+    induction n with
+    | zero => norm_num
+    | succ n ih =>
+      rw [Finset.sum_range_succ, ih, pow_succ]
+      ring
+  rw [h]
+  have hn : 0 ≤ (1 / 2 : ℝ) ^ n := by positivity
+  linarith
+
+/-- Finite sums of high-shell majorants are bounded independently
+of the number of shells. The r=2p-1 case yields H^(-2p). -/
+theorem high_shell_sum_le (H B : ℝ) (hH : 0 < H) (hB : 0 ≤ B)
+    (r n : ℕ) (hr : 1 ≤ r) :
+    ∑ j ∈ Finset.range n, 8 * B * H⁻¹ * ((H * (2 : ℝ) ^ j) ^ r)⁻¹ ≤
+      16 * B * (H ^ (r + 1))⁻¹ := by
+  calc
+    _ ≤ ∑ j ∈ Finset.range n, (8 * B * (H ^ (r + 1))⁻¹) * (1 / 2 : ℝ) ^ j :=
+      Finset.sum_le_sum (fun j _ => high_shell_geometric H B hH hB j r hr)
+    _ = (8 * B * (H ^ (r + 1))⁻¹) * ∑ j ∈ Finset.range n, (1 / 2 : ℝ) ^ j :=
+      (Finset.mul_sum _ _ _).symm
+    _ ≤ (8 * B * (H ^ (r + 1))⁻¹) * 2 :=
+      mul_le_mul_of_nonneg_left (geometric_half_range_le_two n) (by positivity)
+    _ = _ := by ring
+
 end ProofAudit.EndpointOscillatory
 
 #print axioms ProofAudit.EndpointOscillatory.bin_lower
@@ -392,3 +532,12 @@ end ProofAudit.EndpointOscillatory
 #print axioms ProofAudit.EndpointOscillatory.far_shell_coeff_bound
 #print axioms ProofAudit.EndpointOscillatory.ball_reciprocal_power_square_bound
 #print axioms ProofAudit.EndpointOscillatory.low_shell_coeff_bound
+
+#print axioms ProofAudit.EndpointOscillatory.near_threshold_sqrt_le
+#print axioms ProofAudit.EndpointOscillatory.far_threshold_sqrt_le
+#print axioms ProofAudit.EndpointOscillatory.high_near_scaled
+#print axioms ProofAudit.EndpointOscillatory.high_far_scaled
+#print axioms ProofAudit.EndpointOscillatory.high_radius_pow_inv_le
+#print axioms ProofAudit.EndpointOscillatory.high_shell_geometric
+#print axioms ProofAudit.EndpointOscillatory.geometric_half_range_le_two
+#print axioms ProofAudit.EndpointOscillatory.high_shell_sum_le
