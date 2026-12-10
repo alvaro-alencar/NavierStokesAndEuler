@@ -760,9 +760,12 @@ theorem norm_jet_applyMultiplier_le_of_scalar_bound
               (‖(parameterBasis i, (0 : Plane))‖ * C) := by
         intro i
         apply ih l hB hm (hG i) (hPG i) (mul_nonneg (norm_nonneg _) hC)
-        · have hi := h.fixedPartial hf (parameterBasis i, (0 : Plane))
+        · -- `offset` is a variable, so the order must be put in the form `k + 1`
+          -- explicitly before `fixedPartial` can consume one derivative.
+          have h1 : JetBound f S (n + l + offset + 1) C := h.mono_order (by omega)
+          have hi := h1.fixedPartial hf (parameterBasis i, (0 : Plane))
           convert! hi using 1
-          omega
+          all_goals omega
         · exact hmg
       have hmx : Q (multiplierX m) (l + 1) (‖omega‖ * B) := by
         exact hshift (q := freqX) (fun k => norm_freqX_le k) hm
