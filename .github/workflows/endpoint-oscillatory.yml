@@ -4,6 +4,7 @@ on:
     branches: [research/endpoint-oscillatory-integral]
     paths:
       - 'audit/EndpointOscillatory.lean'
+      - 'audit/EndpointPell.lean'
       - '.github/workflows/endpoint-oscillatory.yml'
   workflow_dispatch:
 permissions:
@@ -26,7 +27,7 @@ jobs:
           lint: 'false'
           use-mathlib-cache: 'true'
       - name: Build actual dependencies
-        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.RadialAlias
+        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.ParametricTorusInverse
       - name: Strict arithmetic proof and axiom audit
         shell: bash
         run: |
@@ -36,7 +37,7 @@ jobs:
           import re
           from pathlib import Path
           log = Path('endpoint-arithmetic.log').read_text()
-          expected = set(["ProofAudit.EndpointOscillatory.bin_lower","ProofAudit.EndpointOscillatory.bin_upper","ProofAudit.EndpointOscillatory.bin_injOn","ProofAudit.EndpointOscillatory.positive_separated_count_le","ProofAudit.EndpointOscillatory.inverse_square_step","ProofAudit.EndpointOscillatory.shifted_inverse_square_range_le","ProofAudit.EndpointOscillatory.shifted_inverse_square_finset_le","ProofAudit.EndpointOscillatory.positive_separated_tail_le","ProofAudit.EndpointOscillatory.signed_separated_count_le","ProofAudit.EndpointOscillatory.signed_separated_tail_le","ProofAudit.EndpointOscillatory.abs_ge_inv_of_reciprocal_le","ProofAudit.EndpointOscillatory.symbol_ball_separation","ProofAudit.EndpointOscillatory.symbol_ball_near_count","ProofAudit.EndpointOscillatory.symbol_ball_far_tail","ProofAudit.EndpointOscillatory.shell_coeff_square_bound","ProofAudit.EndpointOscillatory.shell_cauchy","ProofAudit.EndpointOscillatory.near_shell_coeff_bound","ProofAudit.EndpointOscillatory.far_shell_coeff_bound","ProofAudit.EndpointOscillatory.ball_reciprocal_power_square_bound","ProofAudit.EndpointOscillatory.low_shell_coeff_bound","ProofAudit.EndpointOscillatory.near_threshold_sqrt_le","ProofAudit.EndpointOscillatory.far_threshold_sqrt_le","ProofAudit.EndpointOscillatory.high_near_scaled","ProofAudit.EndpointOscillatory.high_far_scaled","ProofAudit.EndpointOscillatory.high_radius_pow_inv_le","ProofAudit.EndpointOscillatory.high_shell_geometric","ProofAudit.EndpointOscillatory.geometric_half_range_le_two","ProofAudit.EndpointOscillatory.high_shell_sum_le","ProofAudit.EndpointOscillatory.oscKernel_continuous","ProofAudit.EndpointOscillatory.oscKernel_hasDerivAt","ProofAudit.EndpointOscillatory.oscKernel_norm","ProofAudit.EndpointOscillatory.oscIntegral_ibp_once","ProofAudit.EndpointOscillatory.lineJet_smooth","ProofAudit.EndpointOscillatory.oscIntegral_ibp","ProofAudit.EndpointOscillatory.oscIntegral_norm_le_integral_norm","ProofAudit.EndpointOscillatory.mode_translate_direction","ProofAudit.EndpointOscillatory.oscillatory_slope_re_zero","ProofAudit.EndpointOscillatory.oscillatory_slope_ne_zero"])
+          expected = set(["ProofAudit.EndpointOscillatory.bin_lower","ProofAudit.EndpointOscillatory.bin_upper","ProofAudit.EndpointOscillatory.bin_injOn","ProofAudit.EndpointOscillatory.positive_separated_count_le","ProofAudit.EndpointOscillatory.inverse_square_step","ProofAudit.EndpointOscillatory.shifted_inverse_square_range_le","ProofAudit.EndpointOscillatory.shifted_inverse_square_finset_le","ProofAudit.EndpointOscillatory.positive_separated_tail_le","ProofAudit.EndpointOscillatory.signed_separated_count_le","ProofAudit.EndpointOscillatory.signed_separated_tail_le","ProofAudit.EndpointOscillatory.abs_ge_inv_of_reciprocal_le","ProofAudit.EndpointOscillatory.symbol_ball_separation","ProofAudit.EndpointOscillatory.symbol_ball_near_count","ProofAudit.EndpointOscillatory.symbol_ball_far_tail","ProofAudit.EndpointOscillatory.shell_coeff_square_bound","ProofAudit.EndpointOscillatory.shell_cauchy","ProofAudit.EndpointOscillatory.near_shell_coeff_bound","ProofAudit.EndpointOscillatory.far_shell_coeff_bound","ProofAudit.EndpointOscillatory.ball_reciprocal_power_square_bound","ProofAudit.EndpointOscillatory.low_shell_coeff_bound","ProofAudit.EndpointOscillatory.near_threshold_sqrt_le","ProofAudit.EndpointOscillatory.far_threshold_sqrt_le","ProofAudit.EndpointOscillatory.high_near_scaled","ProofAudit.EndpointOscillatory.high_far_scaled","ProofAudit.EndpointOscillatory.high_radius_pow_inv_le","ProofAudit.EndpointOscillatory.high_shell_geometric","ProofAudit.EndpointOscillatory.geometric_half_range_le_two","ProofAudit.EndpointOscillatory.high_shell_sum_le","ProofAudit.EndpointOscillatory.oscKernel_continuous","ProofAudit.EndpointOscillatory.oscKernel_hasDerivAt","ProofAudit.EndpointOscillatory.oscKernel_norm","ProofAudit.EndpointOscillatory.oscIntegral_ibp_once","ProofAudit.EndpointOscillatory.lineJet_smooth","ProofAudit.EndpointOscillatory.oscIntegral_ibp","ProofAudit.EndpointOscillatory.oscIntegral_norm_le_integral_norm","ProofAudit.EndpointOscillatory.mode_translate_direction","ProofAudit.EndpointOscillatory.oscillatory_slope_re_zero","ProofAudit.EndpointOscillatory.oscillatory_slope_ne_zero","ProofAudit.EndpointOscillatory.parameterJet_supported","ProofAudit.EndpointOscillatory.coefficient_curve_supported","ProofAudit.EndpointOscillatory.lineJet_coefficient","ProofAudit.EndpointOscillatory.coefficient_curve_boundary","ProofAudit.EndpointOscillatory.coefficient_oscIntegral_ibp","ProofAudit.EndpointOscillatory.oscillatory_slope_inv_norm","ProofAudit.EndpointOscillatory.coefficient_oscIntegral_norm_le","ProofAudit.EndpointOscillatory.finite_weighted_integral_norm_le","ProofAudit.EndpointOscillatory.finite_coefficient_oscIntegral_norm_le"])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
@@ -51,4 +52,43 @@ jobs:
         with:
           name: endpoint-arithmetic
           path: endpoint-arithmetic.log
+          if-no-files-found: ignore
+  pell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual torus dependencies
+        run: lake build +NavierStokes.TorusInverse
+      - name: Strict independent Pell arithmetic audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/EndpointPell.lean 2>&1 | tee endpoint-pell.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-pell.log').read_text()
+          expected = set(["ProofAudit.EndpointPell.pell_a_pos","ProofAudit.EndpointPell.pell_b_le_a","ProofAudit.EndpointPell.pell_b_ge_index","ProofAudit.EndpointPell.pell_conjugate","ProofAudit.EndpointPell.pell_positive_embedding","ProofAudit.EndpointPell.pellFrequency_ne_zero","ProofAudit.EndpointPell.pellFrequency_radial_symbol","ProofAudit.EndpointPell.pellFrequency_temporal_symbol","ProofAudit.EndpointPell.pellFrequency_weight","ProofAudit.EndpointPell.pellFrequency_weight_growth","ProofAudit.EndpointPell.pell_abs_product","ProofAudit.EndpointPell.pellFrequency_symbol_weight_upper"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve Pell audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-pell
+          path: endpoint-pell.log
           if-no-files-found: ignore

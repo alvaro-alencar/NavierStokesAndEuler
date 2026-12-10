@@ -1,5 +1,6 @@
 import NavierStokes.TwoDerivative.TwoDerivativeBall
 import NavierStokes.RadialAlias
+import NavierStokes.ParametricTorusInverse
 import Mathlib.Analysis.Complex.RealDeriv
 
 /-!
@@ -539,6 +540,10 @@ theorem oscKernel_hasDerivAt (c : ℂ) (t : ℝ) :
     HasDerivAt (oscKernel c) (oscKernel c t * c) t := by
   let L : ℝ →L[ℝ] ℂ := (ContinuousLinearMap.id ℝ ℝ).smulRight c
   have h := ((Complex.hasStrictFDerivAt_exp_real (L t)).hasFDerivAt.comp t L.hasFDerivAt).hasDerivAt
+  have he : (Complex.exp ∘ (L : ℝ → ℂ)) = oscKernel c := by
+    funext x
+    simp [Function.comp_def, L, oscKernel, Complex.real_smul, mul_comm]
+  rw [he] at h
   simpa [oscKernel, L, Complex.real_smul, mul_comm] using h
 
 theorem oscKernel_norm (c : ℂ) (hc : c.re = 0) (t : ℝ) :
@@ -557,8 +562,11 @@ theorem oscIntegral_ibp_once {a b : ℝ} {c : ℂ} {g g' : ℝ → ℂ}
     (fun t _ => (hg t).mul (oscKernel_hasDerivAt c t))
     (((hg'.mul hk).add (hg0.mul (hk.mul continuous_const))).intervalIntegrable a b)
   simp only [Pi.mul_apply, ha, hb, zero_mul, sub_zero] at hFTC
-  rw [intervalIntegral.integral_add ((hg'.mul hk).intervalIntegrable a b)
-    ((hg0.mul (hk.mul continuous_const)).intervalIntegrable a b)] at hFTC
+  have hi1 : IntervalIntegrable (fun t => g' t * oscKernel c t) volume a b :=
+    (hg'.mul hk).intervalIntegrable a b
+  have hi2 : IntervalIntegrable (fun t => g t * (oscKernel c t * c)) volume a b :=
+    (hg0.mul (hk.mul continuous_const)).intervalIntegrable a b
+  rw [intervalIntegral.integral_add hi1 hi2] at hFTC
   have he : (fun t => g t * (oscKernel c t * c)) =
       fun t => c * (g t * oscKernel c t) := by
     funext t
@@ -637,6 +645,154 @@ theorem oscillatory_slope_ne_zero (d : Direction) (k : Frequency) (M : ℝ)
 
 end Oscillatory
 
+
+/-! ## Actual coefficient curves, boundary terms and finite sums -/
+
+section CoefficientCurves
+
+open Set MeasureTheory
+open scoped ContDiff Interval
+open NavierStokes
+
+theorem parameterJet_supported {a b : ℝ} {f : ParametricTorusInverse.Source}
+    (hs : RadialAlias.RadiallySupported a b f) (q : ℕ) :
+    RadialAlias.RadiallySupported a b (ParametricTorusInverse.parameterJet q f) := by
+  induction q with
+  | zero => exact hs
+  | succ q ih =>
+    rw [ParametricTorusInverse.parameterJet, Function.iterate_succ_apply']
+    exact RadialAlias.radialSupport_slowDeriv ih
+
+theorem coefficient_curve_supported {a b : ℝ} {f : ParametricTorusInverse.Source}
+    (hs : RadialAlias.RadiallySupported a b f) (k : Frequency) :
+    Function.support (fun t => ParametricTorusInverse.coefficient f t k) ⊆ Icc a b := by
+  intro t ht
+  by_contra hout
+  have hz (Y : Plane) : f (t, Y) = 0 := by
+    by_contra hn
+    exact hout (hs hn)
+  have he : ParametricTorusInverse.coefficient f t k = 0 := by
+    simp [ParametricTorusInverse.coefficient, ParametricTorusInverse.slice,
+      SmoothFourierData.coefficient_eq_doubleIntegral, hz]
+  exact ht he
+
+theorem lineJet_coefficient {f : ParametricTorusInverse.Source}
+    (hf : ContDiff ℝ ∞ f) (k : Frequency) (q : ℕ) :
+    lineJet (fun t => ParametricTorusInverse.coefficient f t k) q =
+      fun t => ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet q f) t k := by
+  induction q with
+  | zero => rfl
+  | succ q ih =>
+    change deriv (lineJet (fun t => ParametricTorusInverse.coefficient f t k) q) =
+      fun t => ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet (q + 1) f) t k
+    rw [ih, ParametricTorusInverse.parameterJet, Function.iterate_succ_apply']
+    funext t
+    exact (ParametricTorusInverse.coefficient_hasDerivAt
+      (ParametricTorusInverse.parameterJet_smooth hf q) k t).deriv
+
+theorem coefficient_curve_boundary {a b : ℝ} {f : ParametricTorusInverse.Source}
+    (hf : ContDiff ℝ ∞ f) (hs : RadialAlias.RadiallySupported a b f)
+    (k : Frequency) (q : ℕ) :
+    lineJet (fun t => ParametricTorusInverse.coefficient f t k) q a = 0 ∧
+    lineJet (fun t => ParametricTorusInverse.coefficient f t k) q b = 0 := by
+  rw [lineJet_coefficient hf k q]
+  exact RadialAlias.endpoint_zero_of_support
+    (ParametricTorusInverse.coefficient_smooth
+      (ParametricTorusInverse.parameterJet_smooth hf q) k).continuous
+    (coefficient_curve_supported (parameterJet_supported hs q) k)
+
+theorem coefficient_oscIntegral_ibp (d : Direction) (k : Frequency) (M : ℝ)
+    {a b : ℝ} {f : ParametricTorusInverse.Source}
+    (hf : ContDiff ℝ ∞ f) (hs : RadialAlias.RadiallySupported a b f)
+    (hk : k ≠ 0) (hM : M ≠ 0) (q : ℕ) :
+    oscIntegral a b (omega * (M : ℂ) * (symbol d k : ℂ))
+        (fun t => ParametricTorusInverse.coefficient f t k) =
+      (-(omega * (M : ℂ) * (symbol d k : ℂ))⁻¹) ^ q *
+        oscIntegral a b (omega * (M : ℂ) * (symbol d k : ℂ))
+          (fun t => ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet q f) t k) := by
+  have h := oscIntegral_ibp (oscillatory_slope_ne_zero d k M hk hM)
+    (ParametricTorusInverse.coefficient_smooth hf k) q
+    (fun j _ => coefficient_curve_boundary hf hs k j)
+  rw [lineJet_coefficient hf k q] at h
+  exact h
+
+theorem oscillatory_slope_inv_norm (d : Direction) (k : Frequency) (M : ℝ) :
+    ‖(omega * (M : ℂ) * (symbol d k : ℂ))⁻¹‖ =
+      ‖omega⁻¹‖ * |M|⁻¹ * |symbol d k|⁻¹ := by
+  simp only [mul_inv_rev, norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs]
+  ring
+
+/-- Exact coefficient-level estimate, using the actual differentiated
+source and retaining the normalization of the Fourier character. -/
+theorem coefficient_oscIntegral_norm_le (d : Direction) (k : Frequency) (M : ℝ)
+    {a b : ℝ} (hab : a ≤ b) {f : ParametricTorusInverse.Source}
+    (hf : ContDiff ℝ ∞ f) (hs : RadialAlias.RadiallySupported a b f)
+    (hk : k ≠ 0) (hM : M ≠ 0) (q : ℕ) :
+    ‖oscIntegral a b (omega * (M : ℂ) * (symbol d k : ℂ))
+        (fun t => ParametricTorusInverse.coefficient f t k)‖ ≤
+      (‖omega⁻¹‖ * |M|⁻¹ * |symbol d k|⁻¹) ^ q *
+        ∫ t in a..b, ‖ParametricTorusInverse.coefficient
+          (ParametricTorusInverse.parameterJet q f) t k‖ := by
+  rw [coefficient_oscIntegral_ibp d k M hf hs hk hM q,
+    norm_mul, norm_pow, norm_neg, oscillatory_slope_inv_norm]
+  apply mul_le_mul_of_nonneg_left
+    (oscIntegral_norm_le_integral_norm hab _ (oscillatory_slope_re_zero d k M) _) (by positivity)
+
+/-- Transfer a pointwise finite weighted sum bound to the sum of the
+corresponding actual radial integrals, preserving the radial length. -/
+theorem finite_weighted_integral_norm_le {a b C : ℝ} (hab : a ≤ b)
+    (s : Finset Frequency) (v : Frequency → ℝ) (g : Frequency → ℝ → ℂ)
+    (hg : ∀ k ∈ s, Continuous (g k))
+    (hbound : ∀ t ∈ Icc a b, ∑ k ∈ s, v k * ‖g k t‖ ≤ C) :
+    ∑ k ∈ s, v k * (∫ t in a..b, ‖g k t‖) ≤ C * (b - a) := by
+  have hi (k : Frequency) (hk : k ∈ s) :
+      IntervalIntegrable (fun t => v k * ‖g k t‖) volume a b :=
+    (continuous_const.mul (hg k hk).norm).intervalIntegrable a b
+  have hsum := intervalIntegral.integral_finsetSum (s := s) hi
+  have hcont : Continuous (fun t => ∑ k ∈ s, v k * ‖g k t‖) :=
+    continuous_finset_sum s (fun k hk => continuous_const.mul (hg k hk).norm)
+  calc
+    _ = ∑ k ∈ s, ∫ t in a..b, v k * ‖g k t‖ := by
+      apply Finset.sum_congr rfl
+      intro k hk
+      exact (intervalIntegral.integral_const_mul (v k) (fun t => ‖g k t‖)).symm
+    _ = ∫ t in a..b, ∑ k ∈ s, v k * ‖g k t‖ := hsum.symm
+    _ ≤ ∫ _ in a..b, C := intervalIntegral.integral_mono_on hab
+      (hcont.intervalIntegrable a b) (continuous_const.intervalIntegrable a b) hbound
+    _ = _ := by simp [smul_eq_mul, mul_comm]
+
+/-- The finite sum of actual oscillatory coefficient integrals obeys any
+pointwise bound on the weighted differentiated Fourier coefficients. -/
+theorem finite_coefficient_oscIntegral_norm_le (d : Direction) (M : ℝ)
+    {a b C : ℝ} (hab : a ≤ b) {f : ParametricTorusInverse.Source}
+    (hf : ContDiff ℝ ∞ f) (hs : RadialAlias.RadiallySupported a b f)
+    (hM : M ≠ 0) (s : Finset Frequency) (hz : ∀ k ∈ s, k ≠ 0) (q : ℕ)
+    (hbound : ∀ t ∈ Icc a b,
+      ∑ k ∈ s, (|symbol d k|⁻¹) ^ q *
+        ‖ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet q f) t k‖ ≤ C) :
+    ∑ k ∈ s, ‖oscIntegral a b (omega * (M : ℂ) * (symbol d k : ℂ))
+      (fun t => ParametricTorusInverse.coefficient f t k)‖ ≤
+      (‖omega⁻¹‖ * |M|⁻¹) ^ q * (C * (b - a)) := by
+  let g : Frequency → ℝ → ℂ := fun k t =>
+    ParametricTorusInverse.coefficient (ParametricTorusInverse.parameterJet q f) t k
+  have hg (k : Frequency) (_ : k ∈ s) : Continuous (g k) :=
+    (ParametricTorusInverse.coefficient_smooth
+      (ParametricTorusInverse.parameterJet_smooth hf q) k).continuous
+  have h := finite_weighted_integral_norm_le hab s (fun k => (|symbol d k|⁻¹) ^ q) g hg hbound
+  calc
+    _ ≤ ∑ k ∈ s, (‖omega⁻¹‖ * |M|⁻¹ * |symbol d k|⁻¹) ^ q *
+        (∫ t in a..b, ‖g k t‖) :=
+      Finset.sum_le_sum (fun k hk => coefficient_oscIntegral_norm_le d k M hab hf hs (hz k hk) hM q)
+    _ = (‖omega⁻¹‖ * |M|⁻¹) ^ q *
+        ∑ k ∈ s, (|symbol d k|⁻¹) ^ q * (∫ t in a..b, ‖g k t‖) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro k hk
+      rw [mul_pow, mul_assoc]
+    _ ≤ _ := mul_le_mul_of_nonneg_left h (by positivity)
+
+end CoefficientCurves
+
 end ProofAudit.EndpointOscillatory
 
 #print axioms ProofAudit.EndpointOscillatory.bin_lower
@@ -681,3 +837,13 @@ end ProofAudit.EndpointOscillatory
 #print axioms ProofAudit.EndpointOscillatory.mode_translate_direction
 #print axioms ProofAudit.EndpointOscillatory.oscillatory_slope_re_zero
 #print axioms ProofAudit.EndpointOscillatory.oscillatory_slope_ne_zero
+
+#print axioms ProofAudit.EndpointOscillatory.parameterJet_supported
+#print axioms ProofAudit.EndpointOscillatory.coefficient_curve_supported
+#print axioms ProofAudit.EndpointOscillatory.lineJet_coefficient
+#print axioms ProofAudit.EndpointOscillatory.coefficient_curve_boundary
+#print axioms ProofAudit.EndpointOscillatory.coefficient_oscIntegral_ibp
+#print axioms ProofAudit.EndpointOscillatory.oscillatory_slope_inv_norm
+#print axioms ProofAudit.EndpointOscillatory.coefficient_oscIntegral_norm_le
+#print axioms ProofAudit.EndpointOscillatory.finite_weighted_integral_norm_le
+#print axioms ProofAudit.EndpointOscillatory.finite_coefficient_oscIntegral_norm_le
