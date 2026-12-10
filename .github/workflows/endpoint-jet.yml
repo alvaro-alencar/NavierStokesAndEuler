@@ -4,6 +4,10 @@ on:
     branches: [research/endpoint-oscillatory-integral]
     paths:
       - 'audit/EndpointJet.lean'
+      - 'audit/EndpointOscillatory.lean'
+      - 'audit/EndpointDyadic.lean'
+      - 'audit/EndpointScalar.lean'
+      - 'audit/EndpointReconstruction.lean'
       - '.github/workflows/endpoint-jet.yml'
   workflow_dispatch:
 permissions:
