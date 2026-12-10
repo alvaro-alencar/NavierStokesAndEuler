@@ -1,8 +1,8 @@
 import NavierStokes.TwoDerivative.TwoDerivativeBall
 import NavierStokes.SmoothFamilyTorusInverse
 
-/-! Joint derivative bound, based on the certified finite weighted
-square estimate. -/
+/-! Joint-jet bounds for Fourier multipliers with a finite weighted square
+budget, and the two-derivative estimate for the directional inverse. -/
 
 noncomputable section
 
@@ -155,8 +155,8 @@ theorem applyMultiplier_finiteJets_square (n l : ℕ) :
       (Finset.mem_range.mpr (by omega))
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hjK hB) hC
 
-/-- Same directional inverse and same assumptions as the certified
-three-derivative statement, with the budget n+2. -/
+/-- Same directional inverse and same hypotheses as
+`SmoothFamilyTorusInverse.inverse_finiteJets`, with the budget `n + 2`. -/
 theorem inverse_finiteJets_two (d : Direction) (n : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Source P) (S : Set P) (C : ℝ),
       ContDiff ℝ ∞ f → Periodic f → 0 ≤ C →

@@ -2,12 +2,12 @@ import NavierStokes.SmoothFourierData
 import Mathlib.Analysis.Real.Sqrt
 
 /-!
-# Quadratic Fourier bounds for actual smooth periodic functions
+# Quadratic Fourier bounds for smooth periodic functions
 
 Parseval, finite-subset Bessel and weighted Cauchy–Schwarz yield a
 two-derivative loss in the absolute Fourier seminorm on the two-torus.
-The proof uses the repository's actual unit-square coefficients, not a
-separate coefficient sequence or a new regularity hypothesis.
+The estimates apply to the unit-square Fourier coefficients already
+used in this library.
 -/
 
 noncomputable section
@@ -26,9 +26,9 @@ local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
 local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
   inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
 
-/-- A uniform quadratic bound on finite sets buys two derivatives of
-absolute Fourier summability, instead of the previous three or four.
-The quartic lattice majorant was already proved upstream. -/
+/-- A uniform quadratic bound on finite sets controls the absolute Fourier
+seminorm of order `p` with `p + 2` weights, through the summable quartic
+lattice majorant `summable_weight_inv_four`. -/
 theorem coefficient_seminorm_le_of_square_bound
     (a : Frequency → ℂ) (p : ℕ) {A : ℝ} (hA : 0 ≤ A)
     (h : ∀ s : Finset Frequency,
@@ -63,8 +63,8 @@ theorem coefficient_seminorm_le_of_square_bound
         (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     _ = _ := by rw [Real.sqrt_sq hA]
 
-/-- Parseval for the actual pair-indexed torus coefficients, via the
-native Mathlib torus. This is not a hypothesis on a formal sequence. -/
+/-- Parseval for the pair-indexed torus coefficients, via Mathlib's
+`UnitAddTorus`. -/
 theorem torus_coefficient_squares_hasSum (f : C(Torus, ℂ)) :
     HasSum (fun k : Frequency => ‖torusCoefficient f k‖ ^ 2)
       (∫ z : UnitAddTorus (Fin 2), ‖nativeFunction f z‖ ^ 2) := by
@@ -79,8 +79,8 @@ theorem torus_coefficient_squares_hasSum (f : C(Torus, ℂ)) :
   simp_rw [UnitAddTorus.mFourierCoeff_toLp, g, native_coefficient_eq] at h
   exact (finTwoArrowEquiv ℤ).hasSum_iff.mp h
 
-/-- Bessel's finite-subset inequality with the actual uniform bound on
-the function. Normalized Haar measure has total mass one. -/
+/-- Bessel's finite-subset inequality from a uniform bound on the
+function. Normalized Haar measure has total mass one. -/
 theorem torus_coefficient_square_sum_le (f : C(Torus, ℂ)) {C : ℝ}
     (h : ∀ z, ‖f z‖ ≤ C) (s : Finset Frequency) :
     ∑ k ∈ s, ‖torusCoefficient f k‖ ^ 2 ≤ C ^ 2 := by
@@ -102,12 +102,12 @@ theorem torus_coefficient_square_sum_le (f : C(Torus, ℂ)) {C : ℝ}
     _ = _ := by simp [Measure.real]
 
 
-/-! ## Stage IIIb: actual periodic functions supply the quadratic bound -/
+/-! ## Quadratic bounds for smooth periodic functions on the plane -/
 
 open Topology
 local instance : Fact ((0 : ℝ) < 1) := ⟨by norm_num⟩
 
-/-- Descend the actual continuous periodic function, not just its coefficients.
+/-- A continuous unit-periodic function on the plane descends to the torus.
 Continuity follows from the product of the two open quotient maps. -/
 theorem exists_continuous_torus_lift {f : Plane → ℂ}
     (hc : Continuous f) (hp : UnitPeriodic f) :
@@ -136,7 +136,7 @@ theorem exists_continuous_torus_lift {f : Plane → ℂ}
     exact hc)
   exact ⟨⟨g, hg⟩, hl⟩
 
-/-- Bessel on the plane's actual coefficients, using only a unit-square bound. -/
+/-- Bessel's inequality for the plane coefficients, from a bound on the unit square. -/
 theorem plane_coefficient_square_sum_le {f : Plane → ℂ}
     (hc : Continuous f) (hp : UnitPeriodic f) {C : ℝ}
     (hb : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖f (x, y)‖ ≤ C)
@@ -157,7 +157,8 @@ theorem plane_coefficient_square_sum_le {f : Plane → ℂ}
   simpa only [← coefficient_lift_eq_torus g, hg] using
     torus_coefficient_square_sum_le g hbound s
 
-/-- Preserve the coefficient of the derivative before estimating its norm. -/
+/-- The coefficient of the pure `q`-th `x`-derivative dominates the first-coordinate
+frequency moment of order `q`. -/
 theorem first_frequency_moment_le_jet {f : Plane → ℂ}
     (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) {k : Frequency}
     (hk : k.1 ≠ 0) (q : ℕ) :
@@ -258,8 +259,8 @@ theorem coefficient_square_moment_bound {f : Plane → ℂ}
       mul_le_mul_of_nonneg_left (by linarith [sq_nonneg C]) (sq_nonneg _)
     _ = _ := by ring
 
-/-- The actual seminorm now costs p+2 derivatives, not p+3.
-No quadratic bound is an additional hypothesis. -/
+/-- The absolute Fourier seminorm of order `p` is controlled by `p + 2`
+pure derivatives on the unit square. -/
 theorem coefficient_seminorm_bound_two {f : Plane → ℂ}
     (hf : ContDiff ℝ ∞ f) (hp : UnitPeriodic f) (p : ℕ) {C : ℝ}
     (hzero : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖f (x, y)‖ ≤ C)

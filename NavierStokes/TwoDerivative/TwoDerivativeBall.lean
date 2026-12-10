@@ -1,9 +1,11 @@
 import NavierStokes.TwoDerivative.TwoDerivativeInverse
 import NavierStokes.TwoDerivative.SeparatedReciprocalSum
 
-/-! Instantiate arithmetic separation for the existing directional
-symbols, sum the dyadic shells on arbitrary finite sets, then apply the
-certified quadratic Fourier moment. No new hypothesis or axiom. The mixed-jet theorem is proved in the companion module. -/
+/-! Arithmetic separation for the existing directional symbols, summed
+over dyadic shells on arbitrary finite sets, gives a uniform weighted
+square bound for the inverse multiplier. Combined with the quadratic
+Fourier moment, it yields the scalar two-derivative coefficient bound.
+The joint-jet theorem is proved in `TwoDerivativeJets`. -/
 
 noncomputable section
 
