@@ -22,8 +22,10 @@ is left in the obstruction theorem. -/
 theorem exists_nonzero_integral_bump {a b : ℝ} (hab : a < b) :
     ∃ ψ : ℝ → ℂ, ContDiff ℝ ∞ ψ ∧ Function.support ψ ⊆ Icc a b ∧
       0 < ‖∫ t in a..b, ψ t‖ := by
-  obtain ⟨g, hgs, hgd, hgr⟩ :=
-    (isOpen_Ioo : IsOpen (Ioo a b)).exists_contDiff_support_eq (n := ∞)
+  obtain ⟨g, hgs, hgd, hgr⟩ :
+      ∃ g : ℝ → ℝ, Function.support g = Ioo a b ∧ ContDiff ℝ ∞ g ∧
+        Set.range g ⊆ Icc 0 1 :=
+    (isOpen_Ioo : IsOpen (Ioo a b)).exists_contDiff_support_eq
   have hgn (t : ℝ) : 0 ≤ g t := (hgr (mem_range_self t)).1
   have hgp (t : ℝ) (ht : t ∈ Ioo a b) : 0 < g t := by
     have hn : t ∈ Function.support g := hgs.symm ▸ ht
@@ -50,8 +52,10 @@ theorem compact_bump_jets {a b : ℝ} {ψ : ℝ → ℂ}
       ∀ j ≤ r, ∀ t ∈ Icc a b, ‖iteratedFDeriv ℝ j ψ t‖ ≤ C := by
   have hsingle (j : ℕ) :
       ∃ C : ℝ, 0 ≤ C ∧ ∀ t ∈ Icc a b, ‖iteratedFDeriv ℝ j ψ t‖ ≤ C := by
+    have hd : ContDiff ℝ ∞ (iteratedFDeriv ℝ j ψ) :=
+      hψ.iteratedFDeriv_right (by exact_mod_cast (le_top : (⊤ : ℕ∞) + (j : ℕ∞) ≤ ⊤))
     have hh := (isCompact_Icc (a := a) (b := b)).bddAbove_image
-      ((TransportPrimitive.iteratedFDeriv_contDiff hψ j).continuous.norm.continuousOn)
+      (hd.continuous.norm.continuousOn)
     obtain ⟨C, hC⟩ := hh
     refine ⟨max C 0, le_max_right _ _, ?_⟩
     intro t ht
@@ -62,7 +66,8 @@ theorem compact_bump_jets {a b : ℝ} {ψ : ℝ → ℂ}
     refine ⟨C, hC, ?_⟩
     intro j hj t ht
     have he : j = 0 := by omega
-    simpa only [he] using hb t ht
+    rw [he]
+    exact hb t ht
   | succ r ih =>
     obtain ⟨C, hC, hb⟩ := ih
     obtain ⟨D, hD, hd⟩ := hsingle (r+1)
@@ -83,8 +88,20 @@ theorem norm_jet_radial_bump_le {ψ : ℝ → ℂ} (hψ : ContDiff ℝ ∞ ψ)
   rw [L.iteratedFDeriv_comp_right hψ z (by exact_mod_cast le_top)]
   have hn := (iteratedFDeriv ℝ j ψ (L z)).norm_compContinuousLinearMap_le
     (fun _ : Fin j => L)
-  have hL : ‖L‖ = 1 := ContinuousLinearMap.norm_fst
-  simpa [L, hL] using hn
+  have hL : ‖L‖ ≤ 1 := by
+    apply L.opNorm_le_bound zero_le_one
+    intro x
+    change ‖x.1‖ ≤ 1 * ‖x‖
+    rw [one_mul, Prod.norm_def]
+    exact le_max_left _ _
+  have hprod : (∏ _ : Fin j, ‖L‖) ≤ 1 := by
+    simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    exact pow_le_one₀ (norm_nonneg _) hL
+  calc
+    _ ≤ ‖iteratedFDeriv ℝ j ψ (L z)‖ * ∏ _ : Fin j, ‖L‖ := hn
+    _ ≤ ‖iteratedFDeriv ℝ j ψ (L z)‖ * 1 :=
+      mul_le_mul_of_nonneg_left hprod (norm_nonneg _)
+    _ = _ := by rw [mul_one]; rfl
 
 /-- The input bound uses exactly r derivatives and grows at most as
 weight(k)^r, with constants independent of k, M and direction. -/
@@ -137,7 +154,7 @@ theorem resonance_input_finiteJets {a b : ℝ} {ψ : ℝ → ℂ}
         ‖iteratedFDeriv ℝ i g z‖ * ‖iteratedFDeriv ℝ (j-i) e z‖ := hprod
     _ ≤ ‖B‖ * ∑ i ∈ Finset.range (j+1), (j.choose i : ℝ) *
         C * (P * weight k)^r := by
-      apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+      apply mul_le_mul_of_nonneg_left _ (norm_nonneg B)
       apply Finset.sum_le_sum
       intro i hi
       have hin : i ≤ j := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
@@ -148,7 +165,7 @@ theorem resonance_input_finiteJets {a b : ℝ} {ψ : ℝ → ℂ}
     _ = ‖B‖ * ((2 : ℝ)^j * C * (P * weight k)^r) := by
       rw [← Finset.sum_mul, ← Finset.sum_mul, hsum]
     _ ≤ ‖B‖ * ((2 : ℝ)^r * C * (P * weight k)^r) := by
-      apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+      apply mul_le_mul_of_nonneg_left _ (norm_nonneg B)
       exact mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) hj) hC) (by positivity)
     _ = _ := by rw [mul_pow]; ring
@@ -184,7 +201,7 @@ theorem no_smaller_budget_complex (d : Direction) {a b : ℝ}
     (resonanceSource_periodic d k M ψ)
     (resonanceSource_zeroMean d (pellFrequency_ne_zero d n hn) M ψ)
     (resonanceSource_supported d k M hs) (A * weight k^(m+2*p-1))
-    (by positivity) hinput M (ne_of_gt hM) m le_rfl (0,0) (mem_univ _)
+    (mul_nonneg hA (pow_nonneg (weight_pos k).le _)) hinput M (ne_of_gt hM) m le_rfl (0,0) (mem_univ _)
   have hlower := resonance_output_jet_lower d k M hscale m hψ hs (0,0)
   change B * weight k^m ≤ K * A * weight k^(m+2*p-1) * M⁻¹^p
   calc
