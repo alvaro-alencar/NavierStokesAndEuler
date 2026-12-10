@@ -1,0 +1,9 @@
+# Three-order integration-by-parts bounds
+
+Research branch based on the merged PR #3 (`014a008f6bb27e77af8a9337a7c4426ceaab86e3`).
+
+The existing two-derivative inverse plus one radial derivative reduces the budget from m + 6p to m + 3p for p repeated integration-by-parts steps. The four-order mean subtraction allowance remains unchanged. The nine earlier estimates were checked in run 48438729340. This integration reuses those proofs in the original modules and adds stronger physical-total, local physical-total and moving compact-alias estimates (m + 3p + 4). The old theorem names and statement text remain available as compatibility corollaries. The all-order alias and local band-jet arguments now use the sharper finite-order bounds. No claim of improved final PDE theorem or relaxed smoothness is made.
+
+The new CI compiles the full project, checks the axioms of twelve strengthened estimates and two consumers, and runs Comparator with Nanoda for the two unchanged original challenge targets. Direct independent replay of the new statements against a separate reference is a further task; the original-target regression is not a substitute for it. Until the new CI passes, this is a proposed integration, not a verified result. The main branch and the contribution sent to OpenAI remain untouched.
+
+Research next: consider estimating the multiplier power directly rather than iterating a two-order bound. For p >= 1, the separated-symbol argument suggests a reciprocal 2p-power sum O(R^(2p)); on a dyadic shell a weight of order p+1 leaves O(R^-2). Combining this with p radial derivatives suggests a budget m + 2p + 1 instead of m + 3p, conditional on formalizing the power multiplier identity and mixed-jet estimates. This is a conjectural formalization target here, not a checked theorem. Also investigate whether differentiating the torus average under the integral can eliminate the four-order mean subtraction allowance.

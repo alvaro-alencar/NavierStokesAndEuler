@@ -903,26 +903,57 @@ theorem realCenterSource_finiteJets (a b : ℝ) (m : ℕ) :
   exact hout j hj (z.1, z.2.1) hz z.2.2
 
 /-- Actual, source-uniform finite-seminorm estimate for the translated total
-integral. Every integration by parts consumes one radial derivative and five
-orders for the genuine torus inverse. -/
-theorem totalIntegral_finiteJets (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+integral. Every integration by parts consumes one radial derivative and two
+orders for the torus inverse. -/
+theorem totalIntegral_finiteJets_loss_three (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ), Admissible a b f →
-      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 6 * p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 3 * p) f (Prod.fst ⁻¹' Icc a b) C →
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
-  apply totalIntegral_uniform_of_inverse (Admissible a b) (familyInverse d) 5 hab
+  apply totalIntegral_uniform_of_inverse (Admissible a b) (familyInverse d) 2 hab
     (fun _ hf => ⟨hf.1, hf.2.2.2⟩)
     (fun _ hf => familyInverse_smooth d hf.1 hf.2.1)
     (fun _ hf => familyInverse_supported d hf.2.2.2)
     (fun _ hf => familyInverse_solves d hf.1 hf.2.1 hf.2.2.1)
     (fun _ hf => admissible_step d hf) _ m p
   intro k
-  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets (S := S) d a b k
+  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets_two (S := S) d a b k
   exact ⟨K, hK, fun f hf C hC hsource => hb f C hf.1 hf.2.1 hC hsource⟩
+
+/-- Compatibility estimate at the former six-order budget. -/
+theorem totalIntegral_finiteJets (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ), Admissible a b f →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 6 * p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets_loss_three (S := S) d hab m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf C hC hsource M hM j hj z
+  exact hb f hf C hC (hsource.of_le (by omega)) M hM j hj z
 
 /-- The retained alias has the same arbitrary inverse-frequency gain, with
 all source dependence confined to a finite actual derivative bound. -/
+theorem exactAlias_finiteJets_loss_three (d : Direction) {a b : ℝ} {χ : ℝ → ℝ}
+    (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
+    (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ), Admissible a b f →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 3 * p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
+        ‖iteratedFDeriv ℝ j (exactAlias χ M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  apply exactAlias_uniform_of_inverse (Admissible a b) (familyInverse d) 2 hab hχ hleft hright
+    (fun _ hf => ⟨hf.1, hf.2.2.2⟩)
+    (fun _ hf => familyInverse_smooth d hf.1 hf.2.1)
+    (fun _ hf => familyInverse_supported d hf.2.2.2)
+    (fun _ hf => familyInverse_solves d hf.1 hf.2.1 hf.2.2.1)
+    (fun _ hf => admissible_step d hf) _ m p
+  intro k
+  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets_two (S := S) d a b k
+  exact ⟨K, hK, fun f hf C hC hsource => hb f C hf.1 hf.2.1 hC hsource⟩
+
+/-- Compatibility estimate at the former six-order budget. -/
 theorem exactAlias_finiteJets (d : Direction) {a b : ℝ} {χ : ℝ → ℝ}
     (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
     (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
@@ -931,15 +962,10 @@ theorem exactAlias_finiteJets (d : Direction) {a b : ℝ} {χ : ℝ → ℝ}
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
         ‖iteratedFDeriv ℝ j (exactAlias χ M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
-  apply exactAlias_uniform_of_inverse (Admissible a b) (familyInverse d) 5 hab hχ hleft hright
-    (fun _ hf => ⟨hf.1, hf.2.2.2⟩)
-    (fun _ hf => familyInverse_smooth d hf.1 hf.2.1)
-    (fun _ hf => familyInverse_supported d hf.2.2.2)
-    (fun _ hf => familyInverse_solves d hf.1 hf.2.1 hf.2.2.1)
-    (fun _ hf => admissible_step d hf) _ m p
-  intro k
-  obtain ⟨K, hK, hb⟩ := familyInverse_finiteJets (S := S) d a b k
-  exact ⟨K, hK, fun f hf C hC hsource => hb f C hf.1 hf.2.1 hC hsource⟩
+  obtain ⟨K, hK, hb⟩ := exactAlias_finiteJets_loss_three (S := S) d hab hχ hleft hright m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf C hC hsource M hM j hj z
+  exact hb f hf C hC (hsource.of_le (by omega)) M hM j hj z
 
 end TransportInverse
 
@@ -1208,11 +1234,11 @@ theorem meanClass_alias_superflat (d : Direction) {a b cL cR h α : ℝ}
       ‖iteratedFDeriv ℝ j (exactAlias χ (M n) ((0 : S), vector d) (f n)) z‖ ≤
         C * ChartScales.epsilon h n ^ N := by
   obtain ⟨p, hp⟩ := frequency_gain_absorbs_family_growth (α := α) hh hκ hfrequency N
-  obtain ⟨K, hK, hbound⟩ := exactAlias_finiteJets (S := S) d hab hχ hleft hright m p
+  obtain ⟨K, hK, hbound⟩ := exactAlias_finiteJets_loss_three (S := S) d hab hχ hleft hright m p
   obtain ⟨C, hC, q, hsource⟩ := meanClass_global_finiteJets ha hcL hcR
     (ChartScales.epsilon h) bandSlow (ChartScales.epsilon_pos h)
     (ChartScales.epsilon_le_one h hh.le) one_le_bandSlow hf
-    (fun n => (hgood n).2.2.2) (fun n => (hgood n).1) (m + 6 * p)
+    (fun n => (hgood n).2.2.2) (fun n => (hgood n).1) (m + 3 * p)
   refine ⟨K * C, mul_nonneg hK hC, ?_⟩
   filter_upwards [hM, hp q (K * C) (mul_nonneg hK hC)] with n hn hgain
   intro j hj z
@@ -1236,14 +1262,14 @@ theorem admissible_complexify {a b : ℝ} {f : ℝ × (S × Plane) → ℝ}
   · intro p
     rw [mean_toProduct, sourceMean_complexify, hm p, Complex.ofReal_zero]
 
-theorem real_totalIntegral_finiteJets (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+theorem real_totalIntegral_finiteJets_loss_three (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
       (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
-      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 6 * p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 3 * p) f (Prod.fst ⁻¹' Icc a b) C →
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
         ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
           K * C * (|M|⁻¹) ^ p := by
-  obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets (S := S) d hab m p
+  obtain ⟨K, hK, hb⟩ := totalIntegral_finiteJets_loss_three (S := S) d hab m p
   refine ⟨K, hK, ?_⟩
   intro f hf hp hm hs C hC hsource M hM j hj z
   rw [← norm_iteratedFDeriv_totalIntegral_complexify hf hs]
@@ -1252,15 +1278,28 @@ theorem real_totalIntegral_finiteJets (d : Direction) {a b : ℝ} (hab : a ≤ b
   rw [norm_iteratedFDeriv_complexify hf]
   exact hsource i hi x hx
 
-theorem real_exactAlias_finiteJets (d : Direction) {a b : ℝ} {χ : ℝ → ℝ}
-    (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
-    (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
+/-- Compatibility estimate at the former six-order budget. -/
+theorem real_totalIntegral_finiteJets (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
       (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
       ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 6 * p) f (Prod.fst ⁻¹' Icc a b) C →
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := real_totalIntegral_finiteJets_loss_three (S := S) d hab m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf hp hm hs C hC hsource M hM j hj z
+  exact hb f hf hp hm hs C hC (hsource.of_le (by omega)) M hM j hj z
+
+theorem real_exactAlias_finiteJets_loss_three (d : Direction) {a b : ℝ} {χ : ℝ → ℝ}
+    (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
+    (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+      (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 3 * p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
         ‖iteratedFDeriv ℝ j (exactAlias χ M ((0 : S), vector d) f) z‖ ≤ K * C * (|M|⁻¹) ^ p := by
-  obtain ⟨K, hK, hb⟩ := exactAlias_finiteJets (S := S) d hab hχ hleft hright m p
+  obtain ⟨K, hK, hb⟩ := exactAlias_finiteJets_loss_three (S := S) d hab hχ hleft hright m p
   refine ⟨K, hK, ?_⟩
   intro f hf hp hm hs C hC hsource M hM j hj z
   rw [← norm_iteratedFDeriv_exactAlias_complexify hχ hf hs]
@@ -1269,8 +1308,41 @@ theorem real_exactAlias_finiteJets (d : Direction) {a b : ℝ} {χ : ℝ → ℝ
   rw [norm_iteratedFDeriv_complexify hf]
   exact hsource i hi x hx
 
+/-- Compatibility estimate at the former six-order budget. -/
+theorem real_exactAlias_finiteJets (d : Direction) {a b : ℝ} {χ : ℝ → ℝ}
+    (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
+    (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+      (∀ q, sourceMean f q = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 6 * p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
+        ‖iteratedFDeriv ℝ j (exactAlias χ M ((0 : S), vector d) f) z‖ ≤ K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := real_exactAlias_finiteJets_loss_three (S := S) d hab hχ hleft hright m p
+  refine ⟨K, hK, ?_⟩
+  intro f hf hp hm hs C hC hsource M hM j hj z
+  exact hb f hf hp hm hs C hC (hsource.of_le (by omega)) M hM j hj z
+
 /-- Only the integrated torus mean must vanish. Mean subtraction costs four
 extra finite derivative orders and changes the exact alias by zero. -/
+theorem real_exactAlias_finiteJets_of_integratedMean_zero_loss_three (d : Direction)
+    {a b : ℝ} {χ : ℝ → ℝ} (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
+    (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+      (∀ s, (∫ U in a..b, sourceMean f (U, s)) = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 3 * p + 4) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
+        ‖iteratedFDeriv ℝ j (exactAlias χ M ((0 : S), vector d) f) z‖ ≤ K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨A, hA, ha⟩ := real_exactAlias_finiteJets_loss_three (S := S) d hab hχ hleft hright m p
+  obtain ⟨B, hB, hb⟩ := realCenterSource_finiteJets (S := S) a b (m + 3 * p)
+  refine ⟨A * B, mul_nonneg hA hB, ?_⟩
+  intro f hf hp hm hs C hC hsource M hM j hj z
+  rw [exactAlias_eq_realCenterSource χ hf hp hs hm]
+  have h := ha (realCenterSource f) (realCenterSource_smooth hf hp) (realCenterSource_periodic hp)
+    (realCenterSource_zeroMean hf hp) (realCenterSource_supported hs) (B * C) (mul_nonneg hB hC)
+    (hb f C hf hp hC hsource) M hM j hj z
+  simpa only [mul_assoc] using h
+
+/-- Compatibility estimate at the former six-order budget. -/
 theorem real_exactAlias_finiteJets_of_integratedMean_zero (d : Direction)
     {a b : ℝ} {χ : ℝ → ℝ} (hab : a ≤ b) (hχ : ContDiff ℝ ∞ χ)
     (hleft : ∀ u ≤ a, χ u = 0) (hright : ∀ u, b ≤ u → χ u = 1) (m p : ℕ) :
@@ -1279,15 +1351,10 @@ theorem real_exactAlias_finiteJets_of_integratedMean_zero (d : Direction)
       ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 6 * p + 4) f (Prod.fst ⁻¹' Icc a b) C →
       ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane),
         ‖iteratedFDeriv ℝ j (exactAlias χ M ((0 : S), vector d) f) z‖ ≤ K * C * (|M|⁻¹) ^ p := by
-  obtain ⟨A, hA, ha⟩ := real_exactAlias_finiteJets (S := S) d hab hχ hleft hright m p
-  obtain ⟨B, hB, hb⟩ := realCenterSource_finiteJets (S := S) a b (m + 6 * p)
-  refine ⟨A * B, mul_nonneg hA hB, ?_⟩
+  obtain ⟨K, hK, hb⟩ := real_exactAlias_finiteJets_of_integratedMean_zero_loss_three (S := S) d hab hχ hleft hright m p
+  refine ⟨K, hK, ?_⟩
   intro f hf hp hm hs C hC hsource M hM j hj z
-  rw [exactAlias_eq_realCenterSource χ hf hp hs hm]
-  have h := ha (realCenterSource f) (realCenterSource_smooth hf hp) (realCenterSource_periodic hp)
-    (realCenterSource_zeroMean hf hp) (realCenterSource_supported hs) (B * C) (mul_nonneg hB hC)
-    (hb f C hf hp hC hsource) M hM j hj z
-  simpa only [mul_assoc] using h
+  exact hb f hf hp hm hs C hC (hsource.of_le (by omega)) M hM j hj z
 
 theorem realMeanClass_alias_superflat (d : Direction) {a b cL cR h α : ℝ}
     (ha : 0 < a) (hab : a ≤ b) (hcL : 0 < cL) (hcR : 0 < cR) (hh : 0 < h)
