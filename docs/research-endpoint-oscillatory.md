@@ -1,0 +1,157 @@
+# Endpoint oscillatory integral: m + 2p and optimal integer loss
+
+Research note, 10 December 2026. **Analytic candidate, not yet formally certified.**
+This is about the actual translated full-line integral, not a claim that the isolated
+directional inverse has a C^p -> C^0 endpoint bound.
+
+## 1. Exact statement to formalize
+
+Fix a compact radial support interval [a,b] with a<b, a finite-dimensional slow
+parameter space S, and one of the manuscript directions v. Let F(U,s,Y) be smooth,
+periodic in Y in T^2, radially supported in [a,b], and let the integrated torus
+mean vanish for every s. Define
+
+    J_M F(U,s,Y) = integral_R F(U+u,s,Y+M*u*v) du.
+
+For every m,p >= 0, conjectured/formalization target: a constant K, chosen before
+F, s, M != 0 and the output point, such that on each fixed slow fiber
+
+    max_{j<=m} ||D^j J_M F|| <= K |M|^(-p) max_{j<=m+2p} ||D^j F||.
+
+The input supremum is over [a,b] and the full auxiliary torus on that fiber;
+the output supremum is over the full radial line and torus on the same fiber.
+All derivatives are the full joint Fréchet tensors used by the Lean project.
+The previous checked estimate has m+2p+min(p,1). No assumptions on the final
+Navier-Stokes theorem are changed by this proposed estimate.
+
+## 2. Analytic argument for the upper bound
+
+The zero-frequency contribution vanishes by the integrated-mean assumption.
+Alternatively subtract the torus mean using the already certified zero-loss
+centering bound. For p=0 or 0<|M|<=1, the direct integral bound is sufficient.
+
+Put L=|M|>=1, w(k)=1+|k1|+|k2|, lambda_k=2*pi*(v dot k). On a dyadic shell
+R<=w(k)<2R, R=2^j, k!=0, the bound (6.7) and its application to k-l imply
+|lambda_k|>=c/R and |lambda_k-lambda_l|>=c/R for distinct k,l, with a fixed
+0<c<=1. Write delta=c/R. On either sign, the ordered absolute values are
+delta-separated. Consequently:
+
+- sum_shell |lambda_k|^(-2q) <= C_q R^(2q) for integers q>=1,
+  by the reciprocal-square bound and the pointwise lower bound.
+- # {k in shell: |lambda_k|<=T} <= 2(1+T/delta).
+- sum_{shell, |lambda_k|>T} |lambda_k|^(-2)
+  <= 2[T^(-2)+1/(delta*T)].
+  To see the last estimate, compare the ordered positive values to T+n*delta
+  and sum the decreasing reciprocal squares by an integral, then treat the
+  negative sign separately.
+
+For a scalar slice G with C^(2p) jet bound B, let g_k(U) be its Fourier
+coefficients. For nonnegative integers q,r with q+r<=2p, Parseval and the
+coordinate pure derivatives imply uniformly in U
+
+    (sum_shell |partial_U^q g_k(U)|^2)^(1/2) <= C_{q,r} B R^(-r).
+
+Use the fixed shift identity from (8.9). At any output U0,Y, the k-th integral
+coefficient is, up to a unit-modulus factor,
+
+    I_k = integral_a^b g_k(t) exp(i M lambda_k t) dt.
+
+Integration by parts q times has no boundary terms and gives absolute factor
+(L |lambda_k|)^(-q) times the corresponding integral of g_k^(q). The finite
+sum estimate is Cauchy-Schwarz at each t followed by integration over [a,b].
+All constants may depend on p and the support length, never on M, the source,
+the finite frequency set, or the fixed slow point.
+
+**Low shells R<=sqrt(L).** Take q=2p,r=0. The bound on the absolute sum of
+I_k in this shell is C B L^(-2p) R^(2p). Summing a geometric series over low
+shells gives <= C B L^(-p).
+
+**High shells R>sqrt(L).** Put T=R/L, so T>=delta. Split each shell further:
+near |lambda_k|<=T, and far |lambda_k|>T.
+
+Near: take q=0,r=2p. By packing and Cauchy-Schwarz the shell bound is
+
+    C B R^(-2p) sqrt(1+R^2/L) <= C B L^(-1/2) R^(1-2p).
+
+Far: take q=1,r=2p-1. The tail reciprocal-square bound gives
+
+    C B L^(-1) R^(-(2p-1)) sqrt(R/T)
+      = C B L^(-1/2) R^(1-2p).
+
+Since p>=1, 1-2p<=-1, and summing the high shells geometrically gives
+<= C B L^(-p). This includes the potentially problematic p=1 endpoint.
+No logarithmic factor is needed. This uses more radial differentiations on
+low shells and fewer on high shells, not a stronger inverse bound.
+
+For j<=m, commute D^j with J_M using the existing fixed-translation derivative
+identity. Evaluate D^j F on arbitrary j-tuples of unit vectors. That scalar
+smooth periodic function has the same compact radial support; its derivatives
+of total order <=2p are bounded by the original joint jets of order <=m+2p.
+The integrated mean still vanishes (differentiate the zero mean-integral
+identity). Taking the operator norm yields the desired full joint bound.
+The same argument applies to real/complex scalars. Smoothness gives absolute
+Fourier convergence, permitting the passage from finite sums to the full
+series. This last passage and the derivative/mean commutations must be
+formalized, not assumed.
+
+## 3. Sharpness candidate: one moving resonant Fourier mode
+
+For the actual directions v_r=(1,-(sqrt(2)-1)), v_t=(sqrt(2)-1,1), write
+a_n+b_n*sqrt(2)=(1+sqrt(2))^n (positive integers for n>=1).
+Use k_n=(a_n-b_n,b_n) for v_r, or (b_n,b_n-a_n) for v_t.
+Their symbols are +/- (1-sqrt(2))^n. Thus with N_n=w(k_n), N_n->infty,
+|lambda_{k_n}| is comparable to N_n^(-1).
+
+Choose M_n=N_n/|v dot k_n|, comparable to N_n^2, and a fixed real nonnegative
+smooth bump psi supported in (a,b) with nonzero integral. Let
+
+    F_n(U,s,Y) = psi(U) cos(2*pi*(k_n dot Y - M_n*(v dot k_n)*U)).
+
+F_n is independent of s, smooth, periodic and has zero torus mean.
+Every joint input derivative through order r is O(N_n^r).
+Direct substitution cancels the u-phase:
+
+    J_{M_n}F_n(U,s,Y) = (integral psi) *
+       cos(2*pi*(k_n dot Y - M_n*(v dot k_n)*U)).
+
+The supremum of its m-th angular derivative is bounded below by c_m*N_n^m
+(use the larger coordinate of k_n and choose Y to realize the amplitude).
+An estimate with only m+2p-1 input derivatives and the same uniform |M|^(-p)
+gain would bound this by O(N_n^(m-1)), a contradiction for p>=1.
+Hence m+2p would be optimal among integer total derivative budgets for this
+uniform full-line integral estimate. This does not yet prove an optimality
+result for the particular downstream physical aliases or their restricted
+source classes; those require separate transfer.
+
+## 4. Formalization plan and status
+
+The isolated file audit/EndpointOscillatory.lean contains eight arithmetic
+candidate declarations: bin bounds/injectivity, one-sign packing, a reciprocal
+square telescoping inequality, finite tail sum, and one-sign separated tail.
+No deliberate admits. The strict Lean/axiom test is pending. Next prove signed
+versions and actual shell inequalities from the pinned symbol separation,
+formalize the frequency-dependent finite sums and radial integration by parts,
+geometric sums, full jet commutation, and the Pell family lower bound.
+
+The main branch and the already certified combined IBP result are untouched.
+The separate full integration run remains pending. The analytic argument is
+a candidate for independent review, not a claim of formal validation.
+
+## 5. Literature and manuscript comparison
+
+OpenAI, Finite Time Blowup for Navier-Stokes, (6.2),(6.7),(8.9),(8.10),
+pp. 63-64, 91-92:
+https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf
+Equation (8.10) is an isolated inverse-power estimate with m+p+3 torus
+derivatives. The following full-line identity adds p radial derivatives.
+The candidate above is instead a direct mixed joint-derivative estimate for
+the integral. The comparison must not confuse inverse and integral norms.
+
+Known prior art includes H. Rüssmann (1975), On optimal estimates for the
+solutions of linear partial differential equations of first order with constant
+coefficients on the torus; Rüssmann (1976), Note on sums containing small
+divisors; and K. Matthies (2008), Exponential Averaging under Rapid
+Quasiperiodic Forcing. These establish classical small-divisor/averaging
+methods. The initial search did not establish priority for this exact
+full-line finite-order endpoint plus sharpness statement. No assertion of
+literature novelty is justified yet.
