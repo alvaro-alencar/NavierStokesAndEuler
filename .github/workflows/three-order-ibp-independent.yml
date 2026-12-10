@@ -1,0 +1,185 @@
+name: Independent three-order IBP downstream audit
+on:
+  push:
+    branches: [research/three-order-ibp-independent]
+    paths:
+      - 'NavierStokes/**'
+      - '.github/workflows/three-order-ibp-independent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: proof
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Zouuup/landrun
+          ref: 573aa723afb16bb1da2dbe24fc00df46cd0ad13b
+          path: landrun
+      - uses: actions/checkout@v4
+        with:
+          repository: ammkrn/nanoda_lib
+          ref: 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          path: nanoda
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Build genuine Landrun sandbox
+        working-directory: landrun
+        run: go build -o landrun cmd/landrun/main.go
+      - name: Build independent Nanoda kernel
+        working-directory: nanoda
+        run: cargo build --release
+      - name: Verify reference dependency closure and generate separate challenge
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=014a008f6bb27e77af8a9337a7c4426ceaab86e3
+          git diff --exit-code "$BASE" HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+          # The reference does not import the solution module. The only
+          # permitted changed library dependency is the audited, theorem-only
+          # UniformFourierAlias patch, pinned to the integration commit.
+          python3 - <<'PY'
+          import pathlib, re, subprocess
+          base = "014a008f6bb27e77af8a9337a7c4426ceaab86e3"
+          integrated = "158eb1f9bd22f5d608cb08fedddca1d7ea2f0dac"
+          pending = ["NavierStokes.GaugeMomentBalances"]
+          seen = set()
+          while pending:
+              name = pending.pop()
+              if name in seen:
+                  continue
+              assert name != "NavierStokes.GaugeAliasDecay", "Reference imports solution"
+              seen.add(name)
+              p = pathlib.Path(name.replace(".", "/") + ".lean")
+              if not p.exists():
+                  assert not name.startswith(("NavierStokes", "ComparatorChallenges", "Euler")), name
+                  continue
+              ref = integrated if name == "NavierStokes.UniformFourierAlias" else base
+              old = subprocess.check_output(["git", "show", ref + ":" + str(p)])
+              assert p.read_bytes() == old, ("Changed reference dependency", str(p))
+              for line in old.decode().splitlines():
+                  if re.match(r"^\s*import\s+", line):
+                      pending.extend(line.strip().split()[1:])
+          print("Reference dependency closure checked:", len(seen))
+          PY
+          test "$(git hash-object NavierStokes/UniformFourierAlias.lean)" = "a29aa847f685c1b011dc188c00c284f4e4a22cf6"
+          # The placeholders exist only in this generated reference,
+          # not in any committed solution module.
+          cat > NavierStokes/TwoDerivative/ThreeOrderIBPIndependentChallenge.lean <<'LEAN'
+          import NavierStokes.GaugeMomentBalances
+          
+          noncomputable section
+          namespace NavierStokes.GaugeAliasDecay
+          open Set Filter Function MeasureTheory
+          open scoped ContDiff Topology Interval BigOperators
+          open TorusInverse JetBounds UniformFourierAlias
+          abbrev Plane := TorusInverse.Plane
+          abbrev Point (S : Type) := PressureStream.Lift S
+          
+          section PhysicalIntegral
+          variable {S : Type} [NormedAddCommGroup S] [NormedSpace ℝ S] [FiniteDimensional ℝ S]
+          
+          theorem physicalTotal_finiteJets_fiber_loss_three (direction : Direction) {c e d : ℝ}
+              (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f →
+                RadialAlias.RadiallySupported c e f → SourcePeriodic f →
+                (∀ s, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A → ∀ s : S,
+                (∀ j ≤ m + 3 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+                  ‖iteratedFDeriv ℝ j f (R, (s, Y))‖ ≤ A) →
+                ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.1 ∈ Icc rlo rhi → z.2.1 = s → ∀ j ≤ m,
+                  ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+                    K * A * (|M|⁻¹) ^ p := by
+            sorry
+          
+          theorem physicalTotal_finiteJets_local_loss_three (direction : Direction) {c e d : ℝ}
+              (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (U : Set S), IsOpen U → ∀ (f : Point S → ℝ),
+                ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U) →
+                PhysicalMeanDomain.SupportedOn c e U f → PhysicalMeanDomain.PeriodicOn U f →
+                (∀ s ∈ U, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A →
+                ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.2.1 ∈ U → z.1 ∈ Icc rlo rhi →
+                (∀ j ≤ m + 3 * p + 4, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+                  ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+                  ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+                    K * A * (|M|⁻¹) ^ p := by
+            sorry
+          
+          end PhysicalIntegral
+          
+          section MovingAlias
+          open VariableGaugeMean LocalSignedRequest WeightedClasses
+          
+          theorem compactAlias_finiteJets_local_loss_three {coord a b d : ℝ} (U : SlowRegion coord)
+              (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
+              ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point Plane → ℝ),
+                ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U.carrier) →
+                SupportedGauge a b (qLength coord) U.carrier f → PhysicalMeanDomain.PeriodicOn U.carrier f →
+                (∀ s ∈ U.carrier, PressureStream.pressureMass f s = 0) →
+                ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 → ∀ z : Point Plane, z.2.1 ∈ U.carrier →
+                (∀ j ≤ m + 3 * p + 4, ∀ R : ℝ, ∀ Y : Plane,
+                  ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+                  ‖iteratedFDeriv ℝ j (compactAlias d a b M (qLength coord) (vector direction) f) z‖ ≤
+                    K * A * (|M|⁻¹) ^ p := by
+            sorry
+          
+          end MovingAlias
+          end NavierStokes.GaugeAliasDecay
+          LEAN
+          cat > audit/ThreeOrderIBPIndependent.json <<'JSON'
+          {
+            "challenge_module": "NavierStokes.TwoDerivative.ThreeOrderIBPIndependentChallenge",
+            "solution_module": "NavierStokes.GaugeAliasDecay",
+            "enable_nanoda": true,
+            "theorem_names": [
+              "NavierStokes.GaugeAliasDecay.physicalTotal_finiteJets_fiber_loss_three",
+              "NavierStokes.GaugeAliasDecay.physicalTotal_finiteJets_local_loss_three",
+              "NavierStokes.GaugeAliasDecay.compactAlias_finiteJets_local_loss_three"
+            ],
+            "permitted_axioms": [
+              "propext",
+              "Quot.sound",
+              "Classical.choice"
+            ]
+          }
+          JSON
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proof
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Build pinned Comparator and exporter (not the solution)
+        working-directory: proof
+        run: |
+          set -euo pipefail
+          lake build lean4export comparator
+          test -x .lake/packages/lean4export/.lake/build/bin/lean4export
+          test -x .lake/packages/Comparator/.lake/build/bin/comparator
+      - name: Independently replay the three new downstream estimates
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/nanoda/target/release:$GITHUB_WORKSPACE/landrun:$PWD/.lake/packages/lean4export/.lake/build/bin:$PATH"
+          command -v landrun
+          command -v nanoda_bin
+          command -v lean4export
+          systemd-run --user --wait --pipe --property=RestrictAddressFamilies=~AF_UNIX --working-directory="$PWD" -E "PATH=$PATH" -- bash -c 'lake exe comparator audit/ThreeOrderIBPIndependent.json' 2>&1 | tee three-order-ibp-independent.log
+      - name: Preserve independent audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: three-order-ibp-independent
+          path: proof/three-order-ibp-independent.log
+          if-no-files-found: ignore
