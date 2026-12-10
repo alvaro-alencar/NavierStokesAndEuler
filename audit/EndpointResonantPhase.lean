@@ -51,7 +51,9 @@ at resonance. It controls the full joint phase map. -/
 theorem movingPhase_norm_le (d : Direction) (k : Frequency) (M : ℝ)
     (hscale : |M| * |symbol d k| = weight k) :
     ‖movingPhase d k M‖ ≤ 3 * ‖omega‖ * weight k := by
-  apply ContinuousLinearMap.opNorm_le_bound (by positivity)
+  have hC : 0 ≤ 3 * ‖omega‖ * weight k :=
+    mul_nonneg (mul_nonneg (by norm_num) (norm_nonneg _)) (weight_pos _).le
+  apply ContinuousLinearMap.opNorm_le_bound hC
   intro z
   have hz0 : |z.1| ≤ ‖z‖ := by
     change |z.1| ≤ max ‖z.1‖ ‖z.2‖
@@ -110,8 +112,8 @@ theorem linearExp_tensor (L : D →L[ℝ] ℂ) (n : ℕ)
     have hfun : (fun x => (∏ i, L (Fin.tail w i)) * Complex.exp (L x)) =
         fun x => (∏ i, L (Fin.tail w i)) * (Complex.exp ∘ L) x := rfl
     rw [hfun, hh]
-    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.one_apply, smul_eq_mul, Fin.prod_univ_succ, Fin.tail]
+    simp only [smul_apply, ContinuousLinearMap.comp_apply,
+      one_apply_eq_self, smul_eq_mul, Fin.prod_univ_succ, Fin.tail]
     ring
 
 theorem movingPhase_exp_jet_le (d : Direction) (k : Frequency) (M : ℝ)
@@ -120,7 +122,8 @@ theorem movingPhase_exp_jet_le (d : Direction) (k : Frequency) (M : ℝ)
       (3 * ‖omega‖ * weight k) ^ n := by
   let L := movingPhase d k M
   let C := 3 * ‖omega‖ * weight k
-  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hC : 0 ≤ C :=
+    mul_nonneg (mul_nonneg (by norm_num) (norm_nonneg _)) (weight_pos _).le
   have hL : ‖L‖ ≤ C := movingPhase_norm_le d k M hscale
   apply ContinuousMultilinearMap.opNorm_le_bound (pow_nonneg hC _)
   intro w

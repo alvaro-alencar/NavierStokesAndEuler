@@ -122,8 +122,9 @@ theorem fixedDeriv_zeroMean {f : D → ℂ} (hf : ContDiff ℝ ∞ f)
     intro t
     change SmoothFourierData.coefficient (fun Y => f ((U,Y) + t • w)) 0 = 0
     rw [SmoothFourierData.coefficient_zero_eq_integral]
-    change FourierAlias.torusMean (fun Y => f (U + t * w.1, Y + t • w.2)) = 0
-    rw [FourierAlias.torusMean_translate (hp (U + t * w.1))]
+    change FourierAlias.torusMean
+      (fun Y => ParametricTorusInverse.slice f (U + t * w.1) (Y + t • w.2)) = 0
+    rw [FourierAlias.torusMean_translate (hp (U + t * w.1)) (t • w.2)]
     have hh := hm (U + t * w.1)
     rw [ParametricTorusInverse.mean_eq_integral] at hh
     exact hh
@@ -133,8 +134,13 @@ theorem fixedDeriv_zeroMean {f : D → ℂ} (hf : ContDiff ℝ ∞ f)
     have h1 := ParametricTorusInverse.parameter_slice_hasDerivAt hg 0 Y
     have h2 : HasDerivAt (fun t : ℝ => g (t,Y)) (fderiv ℝ f (U,Y) w) 0 := by
       have h := ((hf.differentiable (by simp)) (U,Y)).hasFDerivAt
-      simpa only [g, zero_smul, add_zero, id_eq, one_smul] using
-        (h.comp_hasDerivAt (0 : ℝ) (((hasDerivAt_id (0 : ℝ)).smul_const w).const_add (U,Y)))
+      have hpath : HasDerivAt (fun t : ℝ => (U,Y) + t • w) w 0 := by
+        simpa only [id_eq, one_smul] using
+          (((hasDerivAt_id (0 : ℝ)).smul_const w).const_add (U,Y))
+      have hpoint : HasFDerivAt f (fderiv ℝ f (U,Y)) ((U,Y) + (0 : ℝ) • w) := by
+        simpa only [zero_smul, add_zero] using h
+      change HasDerivAt (fun t : ℝ => f ((U,Y) + t • w)) (fderiv ℝ f (U,Y) w) 0
+      exact hpoint.comp_hasDerivAt (0 : ℝ) hpath
     exact h1.unique h2
   have hder := (ParametricTorusInverse.coefficient_hasDerivAt hg 0 0).deriv
   have he : (fun t => ParametricTorusInverse.coefficient g t 0) = fun _ => (0 : ℂ) :=
