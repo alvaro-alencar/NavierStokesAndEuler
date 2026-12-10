@@ -15,7 +15,7 @@ namespace ProofAudit.ZeroLossCentering
 
 open NavierStokes
 open NavierStokes.TorusInverse NavierStokes.JetBounds NavierStokes.UniformFourierAlias
-open NavierStokes.GaugeAliasDecay (Point fiberShell)
+open NavierStokes.GaugeAliasDecay (Point fiberShell real_totalIntegral_finiteJets_fiber_loss_three)
 
 section Average
 
@@ -136,7 +136,8 @@ theorem realCentered_jet_le_two {f : P × Plane → ℝ} (hf : ContDiff ℝ ∞ 
     (hf.of_le (by exact_mod_cast (le_top : (n : ℕ∞) ≤ ⊤))).contDiffAt
     ((liftedAverage_smooth hf).of_le (by exact_mod_cast (le_top : (n : ℕ∞) ≤ ⊤))).contDiffAt]
   have h1 : ‖iteratedFDeriv ℝ n f z‖ ≤ C := by
-    simpa only [Prod.mk.eta] using h z.2
+    rcases z with ⟨q, Y⟩
+    exact h Y
   have h2 := norm_jet_liftedAverage_le hf n z C h
   exact (norm_sub_le _ _).trans (by linarith)
 
@@ -155,6 +156,7 @@ section Consequences
 
 variable {S : Type} [NormedAddCommGroup S] [NormedSpace ℝ S] [FiniteDimensional ℝ S]
 
+omit [FiniteDimensional ℝ S] in
 theorem realCenterSource_finiteJets_zero (a b : ℝ) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ) (C : ℝ),
       ContDiff ℝ ∞ f → SourcePeriodic f → 0 ≤ C →
@@ -175,6 +177,7 @@ theorem realCenterSource_finiteJets_zero (a b : ℝ) (m : ℕ) :
   rw [norm_iteratedFDeriv_fromProduct]
   exact hout j hj (z.1, z.2.1) hz z.2.2
 
+omit [FiniteDimensional ℝ S] in
 theorem realCenterSource_finiteJets_fiber_zero (a b : ℝ) (m : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
       ∀ C : ℝ, 0 ≤ C → ∀ s : S,
