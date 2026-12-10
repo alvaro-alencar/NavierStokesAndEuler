@@ -1,0 +1,54 @@
+name: Zero-loss torus centering research
+on:
+  push:
+    branches: [research/zero-loss-centering]
+    paths:
+      - 'audit/ZeroLossCentering.lean'
+      - '.github/workflows/zero-loss-centering.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged production sources and dependencies
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.GaugeAliasDecay
+      - name: Compile and audit the candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/ZeroLossCentering.lean 2>&1 | tee zero-loss-centering.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('zero-loss-centering.log').read_text()
+          expected = set(["ProofAudit.ZeroLossCentering.iteratedFDeriv_translateAverage","ProofAudit.ZeroLossCentering.norm_jet_translateAverage_le","ProofAudit.ZeroLossCentering.liftedAverage_eq_mean","ProofAudit.ZeroLossCentering.norm_jet_liftedAverage_le","ProofAudit.ZeroLossCentering.realCentered_jet_le_two","ProofAudit.ZeroLossCentering.realCentered_finiteJets_zero","ProofAudit.ZeroLossCentering.realCenterSource_finiteJets_zero","ProofAudit.ZeroLossCentering.realCenterSource_finiteJets_fiber_zero","ProofAudit.ZeroLossCentering.real_exactAlias_finiteJets_of_integratedMean_zero_center_zero","ProofAudit.ZeroLossCentering.real_totalIntegral_finiteJets_fiber_of_mass_zero_center_zero"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve candidate log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-loss-centering
+          path: zero-loss-centering.log
+          if-no-files-found: ignore
