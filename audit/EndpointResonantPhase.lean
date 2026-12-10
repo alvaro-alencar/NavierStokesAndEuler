@@ -48,6 +48,7 @@ theorem movingPhase_radial_norm (d : Direction) (k : Frequency) (M : ℝ)
 
 /-- A bound linear in the frequency weight, despite M being quadratic
 at resonance. It controls the full joint phase map. -/
+set_option maxHeartbeats 2000000 in
 theorem movingPhase_norm_le (d : Direction) (k : Frequency) (M : ℝ)
     (hscale : |M| * |symbol d k| = weight k) :
     ‖movingPhase d k M‖ ≤ 3 * ‖omega‖ * weight k := by
