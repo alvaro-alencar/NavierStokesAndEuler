@@ -722,38 +722,32 @@ theorem multiplierJetConstant_nonneg (n l : ℕ) : 0 ≤ multiplierJetConstant (
       exact add_nonneg (mul_nonneg (Finset.sum_nonneg fun i hi => by positivity) (ih l))
         (mul_nonneg (by positivity) (ih (l + 1)))
 
-/-- The loss l+4 comes only from the order-l multiplier and the summable
-two-dimensional lattice majorant; it does not grow with jet order. -/
-theorem norm_jet_applyMultiplier_le (n l : ℕ) {m : Frequency → ℂ}
-    {B : ℝ} (hB : 0 ≤ B) (hm : ∀ k, ‖m k‖ ≤ B * weight k ^ l)
+/-- Shared joint-jet induction. The scalar estimate and its stability under
+first-order frequency factors are the only multiplier-specific ingredients.
+This retains the original constants and supports both pointwise and square budgets. -/
+theorem norm_jet_applyMultiplier_le_of_scalar_bound
+    (Q : (Frequency → ℂ) → ℕ → ℝ → Prop) (J : ℕ → ℕ → ℝ) (offset : ℕ)
+    (hrec : ∀ n l, J (n + 1) l =
+      (∑ i : BasisIndex P, ‖parameterLift i‖ * ‖(parameterBasis i, (0 : Plane))‖) * J n l +
+      (‖torusLiftX (P := P)‖ + ‖torusLiftY (P := P)‖) * ‖omega‖ * J n (l + 1))
+    (hzero : ∀ (l : ℕ) {m : Frequency → ℂ} {B : ℝ}, 0 ≤ B → Q m l B →
+      ∀ {f : Source P}, ContDiff ℝ ∞ f → Periodic f →
+      ∀ {S : Set P} {C : ℝ}, 0 ≤ C → JetBound f S (l + offset) C →
+      PolynomialGrowth m → ∀ p ∈ S, ∀ Y : Plane,
+        ‖applyMultiplier m f (p, Y)‖ ≤ J 0 l * B * C)
+    (hshift : ∀ {q m : Frequency → ℂ} {l : ℕ} {B : ℝ},
+      (∀ k, ‖q k‖ ≤ ‖omega‖ * weight k) → Q m l B →
+      Q (fun k => q k * m k) (l + 1) (‖omega‖ * B))
+    (n l : ℕ) {m : Frequency → ℂ}
+    {B : ℝ} (hB : 0 ≤ B) (hm : Q m l B)
     {f : Source P} (hf : ContDiff ℝ ∞ f) (hp : Periodic f)
-    {S : Set P} {C : ℝ} (hC : 0 ≤ C) (h : JetBound f S (n + l + 4) C)
-    (p : P) (hps : p ∈ S) (Y : Plane) :
-    ‖iteratedFDeriv ℝ n (applyMultiplier m f) (p, Y)‖ ≤
-      multiplierJetConstant (P := P) n l * B * C := by
-  have hmg : PolynomialGrowth m := ⟨l, B, hB, hm⟩
+    {S : Set P} {C : ℝ} (hC : 0 ≤ C) (h : JetBound f S (n + l + offset) C)
+    (hmg : PolynomialGrowth m) (p : P) (hps : p ∈ S) (Y : Plane) :
+    ‖iteratedFDeriv ℝ n (applyMultiplier m f) (p, Y)‖ ≤ J n l * B * C := by
   induction n generalizing l m B f C with
   | zero =>
       rw [norm_iteratedFDeriv_zero]
-      have ha := SmoothFourierData.rapid_coefficient (slice_smooth hf p) (hp p)
-      have hb : coeffSeminorm 0 (fun k => m k * coefficient f p k) ≤
-          B * coeffSeminorm l (coefficient f p) := by
-        have hb' : ∀ k, ‖m k * coefficient f p k‖ ≤
-            B * (weight k ^ l * ‖coefficient f p k‖) := by
-          intro k
-          rw [norm_mul]
-          exact (mul_le_mul_of_nonneg_right (hm k) (norm_nonneg _)).trans_eq (by ring)
-        have hh := (multiplied_coeff_rapid hmg hf hp p).summable_norm.tsum_le_tsum hb'
-          ((ha l).mul_left B)
-        simpa only [coeffSeminorm, pow_zero, one_mul, tsum_mul_left] using hh
-      calc
-        _ ≤ coeffSeminorm 0 (fun k => m k * coefficient f p k) :=
-          norm_series_le (multiplied_coeff_rapid hmg hf hp p) Y
-        _ ≤ B * coeffSeminorm l (coefficient f p) := hb
-        _ ≤ B * ((3 ^ (l + 4) * C) * ∑' k : Frequency, (weight k ^ 4)⁻¹) :=
-          mul_le_mul_of_nonneg_left
-            (coefficient_moment_bound hf hp l (by simpa only [zero_add] using h) p hps) hB
-        _ = _ := by simp only [multiplierJetConstant]; ring
+      exact hzero l hB hm hf hp hC (by simpa only [zero_add] using h) hmg p hps Y
   | succ n ih =>
       let G (i : BasisIndex P) : Source P := parameterPartial (parameterBasis i) f
       have hG : ∀ i : BasisIndex P, ContDiff ℝ ∞ (G i) :=
@@ -762,31 +756,22 @@ theorem norm_jet_applyMultiplier_le (n l : ℕ) {m : Frequency → ℂ}
         fun i => parameterPartial_periodic hp _
       have hGb : ∀ i : BasisIndex P,
           ‖iteratedFDeriv ℝ n (applyMultiplier m (G i)) (p, Y)‖ ≤
-            multiplierJetConstant (P := P) n l * B *
+            J n l * B *
               (‖(parameterBasis i, (0 : Plane))‖ * C) := by
         intro i
         apply ih l hB hm (hG i) (hPG i) (mul_nonneg (norm_nonneg _) hC)
-        · have hi := h.fixedPartial hf (parameterBasis i, (0 : Plane))
+        · -- `offset` is a variable, so the order must be put in the form `k + 1`
+          -- explicitly before `fixedPartial` can consume one derivative.
+          have h1 : JetBound f S (n + l + offset + 1) C := h.mono_order (by omega)
+          have hi := h1.fixedPartial hf (parameterBasis i, (0 : Plane))
           convert! hi using 1
-          omega
+          all_goals omega
         · exact hmg
-      have hmx : ∀ k, ‖multiplierX m k‖ ≤ (‖omega‖ * B) * weight k ^ (l + 1) := by
-        intro k
-        rw [multiplierX, norm_mul]
-        calc
-          _ ≤ (‖omega‖ * weight k) * (B * weight k ^ l) :=
-            mul_le_mul (norm_freqX_le k) (hm k) (norm_nonneg _)
-              (mul_nonneg (norm_nonneg _) (weight_pos k).le)
-          _ = _ := by rw [pow_succ]; ring
-      have hmy : ∀ k, ‖multiplierY m k‖ ≤ (‖omega‖ * B) * weight k ^ (l + 1) := by
-        intro k
-        rw [multiplierY, norm_mul]
-        calc
-          _ ≤ (‖omega‖ * weight k) * (B * weight k ^ l) :=
-            mul_le_mul (norm_freqY_le k) (hm k) (norm_nonneg _)
-              (mul_nonneg (norm_nonneg _) (weight_pos k).le)
-          _ = _ := by rw [pow_succ]; ring
-      have hbshift : JetBound f S (n + (l + 1) + 4) C := by
+      have hmx : Q (multiplierX m) (l + 1) (‖omega‖ * B) := by
+        exact hshift (q := freqX) (fun k => norm_freqX_le k) hm
+      have hmy : Q (multiplierY m) (l + 1) (‖omega‖ * B) := by
+        exact hshift (q := freqY) (fun k => norm_freqY_le k) hm
+      have hbshift : JetBound f S (n + (l + 1) + offset) C := by
         convert! h using 1
         omega
       have hx := ih (l + 1) (mul_nonneg (norm_nonneg _) hB) hmx hf hp hC hbshift hmg.mulX
@@ -812,12 +797,12 @@ theorem norm_jet_applyMultiplier_le (n l : ℕ) {m : Frequency → ℂ}
       apply (add_le_add_left (add_le_add_left (norm_jet_sum hLS n (p, Y)) _) _).trans
       calc
         _ ≤ (∑ i : BasisIndex P, ‖parameterLift i‖ *
-              (multiplierJetConstant (P := P) n l * B *
+              (J n l * B *
                 (‖(parameterBasis i, (0 : Plane))‖ * C))) +
             ‖torusLiftX (P := P)‖ *
-              (multiplierJetConstant (P := P) n (l + 1) * (‖omega‖ * B) * C) +
+              (J n (l + 1) * (‖omega‖ * B) * C) +
             ‖torusLiftY (P := P)‖ *
-              (multiplierJetConstant (P := P) n (l + 1) * (‖omega‖ * B) * C) := by
+              (J n (l + 1) * (‖omega‖ * B) * C) := by
           apply add_le_add
           · apply add_le_add
             · apply Finset.sum_le_sum
@@ -832,18 +817,69 @@ theorem norm_jet_applyMultiplier_le (n l : ℕ) {m : Frequency → ℂ}
               (applyMultiplier_smooth hmg.mulY hf hp) n (p, Y)).trans
               (mul_le_mul_of_nonneg_left hy (norm_nonneg _))
         _ = _ := by
-          rw [multiplierJetConstant]
+          rw [hrec]
           have hs : (∑ i : BasisIndex P, ‖parameterLift i‖ *
-              (multiplierJetConstant (P := P) n l * B *
+              (J n l * B *
                 (‖(parameterBasis i, (0 : Plane))‖ * C))) =
               (∑ i : BasisIndex P, ‖parameterLift i‖ * ‖(parameterBasis i, (0 : Plane))‖) *
-                multiplierJetConstant (P := P) n l * B * C := by
+                J n l * B * C := by
             simp only [Finset.sum_mul]
             apply Finset.sum_congr rfl
             intro i hi
             ring
           rw [hs]
           ring
+
+/-- A pointwise polynomial bound is stable under multiplication by one
+frequency factor. -/
+private theorem pointwiseMultiplierBound_mul_freq {q m : Frequency → ℂ}
+    {l : ℕ} {B : ℝ} (hq : ∀ k, ‖q k‖ ≤ ‖omega‖ * weight k)
+    (hm : ∀ k, ‖m k‖ ≤ B * weight k ^ l) :
+    ∀ k, ‖q k * m k‖ ≤ (‖omega‖ * B) * weight k ^ (l + 1) := by
+  intro k
+  rw [norm_mul]
+  calc
+    _ ≤ (‖omega‖ * weight k) * (B * weight k ^ l) :=
+      mul_le_mul (hq k) (hm k) (norm_nonneg _)
+        (mul_nonneg (norm_nonneg _) (weight_pos k).le)
+    _ = _ := by rw [pow_succ]; ring
+
+/-- The loss l+4 comes only from the order-l multiplier and the summable
+two-dimensional lattice majorant; it does not grow with jet order. -/
+theorem norm_jet_applyMultiplier_le (n l : ℕ) {m : Frequency → ℂ}
+    {B : ℝ} (hB : 0 ≤ B) (hm : ∀ k, ‖m k‖ ≤ B * weight k ^ l)
+    {f : Source P} (hf : ContDiff ℝ ∞ f) (hp : Periodic f)
+    {S : Set P} {C : ℝ} (hC : 0 ≤ C) (h : JetBound f S (n + l + 4) C)
+    (p : P) (hps : p ∈ S) (Y : Plane) :
+    ‖iteratedFDeriv ℝ n (applyMultiplier m f) (p, Y)‖ ≤
+      multiplierJetConstant (P := P) n l * B * C := by
+  have hmg : PolynomialGrowth m := ⟨l, B, hB, hm⟩
+  refine norm_jet_applyMultiplier_le_of_scalar_bound
+    (fun m l B => ∀ k, ‖m k‖ ≤ B * weight k ^ l)
+    (multiplierJetConstant (P := P)) 4 (fun _ _ => rfl) ?_ ?_
+    n l hB hm hf hp hC h hmg p hps Y
+  · intro l m B hB hm f hf hp S C hC h hmg p hps Y
+    have ha := SmoothFourierData.rapid_coefficient (slice_smooth hf p) (hp p)
+    have hb : coeffSeminorm 0 (fun k => m k * coefficient f p k) ≤
+        B * coeffSeminorm l (coefficient f p) := by
+      have hb' : ∀ k, ‖m k * coefficient f p k‖ ≤
+          B * (weight k ^ l * ‖coefficient f p k‖) := by
+        intro k
+        rw [norm_mul]
+        exact (mul_le_mul_of_nonneg_right (hm k) (norm_nonneg _)).trans_eq (by ring)
+      have hh := (multiplied_coeff_rapid hmg hf hp p).summable_norm.tsum_le_tsum hb'
+        ((ha l).mul_left B)
+      simpa only [coeffSeminorm, pow_zero, one_mul, tsum_mul_left] using hh
+    calc
+      _ ≤ coeffSeminorm 0 (fun k => m k * coefficient f p k) :=
+        norm_series_le (multiplied_coeff_rapid hmg hf hp p) Y
+      _ ≤ B * coeffSeminorm l (coefficient f p) := hb
+      _ ≤ B * ((3 ^ (l + 4) * C) * ∑' k : Frequency, (weight k ^ 4)⁻¹) :=
+        mul_le_mul_of_nonneg_left
+          (coefficient_moment_bound hf hp l h p hps) hB
+      _ = _ := by simp only [multiplierJetConstant]; ring
+  · intro q m l B hq hm
+    exact pointwiseMultiplierBound_mul_freq hq hm
 
 /-! ## Improved quadratic finite-jet estimates -/
 
@@ -896,118 +932,32 @@ theorem norm_jet_applyMultiplier_le_two (n l : ℕ) {m : Frequency → ℂ}
     ‖iteratedFDeriv ℝ n (applyMultiplier m f) (p, Y)‖ ≤
       multiplierJetConstantTwo (P := P) n l * B * C := by
   have hmg : PolynomialGrowth m := ⟨l, B, hB, hm⟩
-  induction n generalizing l m B f C with
-  | zero =>
-      rw [norm_iteratedFDeriv_zero]
-      have ha := SmoothFourierData.rapid_coefficient (slice_smooth hf p) (hp p)
-      have hb : coeffSeminorm 0 (fun k => m k * coefficient f p k) ≤
-          B * coeffSeminorm l (coefficient f p) := by
-        have hb' : ∀ k, ‖m k * coefficient f p k‖ ≤
-            B * (weight k ^ l * ‖coefficient f p k‖) := by
-          intro k
-          rw [norm_mul]
-          exact (mul_le_mul_of_nonneg_right (hm k) (norm_nonneg _)).trans_eq (by ring)
-        have hh := (multiplied_coeff_rapid hmg hf hp p).summable_norm.tsum_le_tsum hb'
-          ((ha l).mul_left B)
-        simpa only [coeffSeminorm, pow_zero, one_mul, tsum_mul_left] using hh
-      calc
-        _ ≤ coeffSeminorm 0 (fun k => m k * coefficient f p k) :=
-          norm_series_le (multiplied_coeff_rapid hmg hf hp p) Y
-        _ ≤ B * coeffSeminorm l (coefficient f p) := hb
-        _ ≤ B * ((2 * (3 : ℝ) ^ (l + 2) * C) * Real.sqrt (∑' k : Frequency, (weight k ^ 4)⁻¹)) :=
-          mul_le_mul_of_nonneg_left
-            (coefficient_moment_bound_two hf hp l (by simpa only [zero_add] using h) p hps) hB
-        _ = _ := by simp only [multiplierJetConstantTwo]; ring
-  | succ n ih =>
-      let G (i : BasisIndex P) : Source P := parameterPartial (parameterBasis i) f
-      have hG : ∀ i : BasisIndex P, ContDiff ℝ ∞ (G i) :=
-        fun i => parameterPartial_smooth hf _
-      have hPG : ∀ i : BasisIndex P, Periodic (G i) :=
-        fun i => parameterPartial_periodic hp _
-      have hGb : ∀ i : BasisIndex P,
-          ‖iteratedFDeriv ℝ n (applyMultiplier m (G i)) (p, Y)‖ ≤
-            multiplierJetConstantTwo (P := P) n l * B *
-              (‖(parameterBasis i, (0 : Plane))‖ * C) := by
-        intro i
-        apply ih l hB hm (hG i) (hPG i) (mul_nonneg (norm_nonneg _) hC)
-        · have hi := h.fixedPartial hf (parameterBasis i, (0 : Plane))
-          convert! hi using 1
-          omega
-        · exact hmg
-      have hmx : ∀ k, ‖multiplierX m k‖ ≤ (‖omega‖ * B) * weight k ^ (l + 1) := by
+  refine norm_jet_applyMultiplier_le_of_scalar_bound
+    (fun m l B => ∀ k, ‖m k‖ ≤ B * weight k ^ l)
+    (multiplierJetConstantTwo (P := P)) 2 (fun _ _ => rfl) ?_ ?_
+    n l hB hm hf hp hC h hmg p hps Y
+  · intro l m B hB hm f hf hp S C hC h hmg p hps Y
+    have ha := SmoothFourierData.rapid_coefficient (slice_smooth hf p) (hp p)
+    have hb : coeffSeminorm 0 (fun k => m k * coefficient f p k) ≤
+        B * coeffSeminorm l (coefficient f p) := by
+      have hb' : ∀ k, ‖m k * coefficient f p k‖ ≤
+          B * (weight k ^ l * ‖coefficient f p k‖) := by
         intro k
-        rw [multiplierX, norm_mul]
-        calc
-          _ ≤ (‖omega‖ * weight k) * (B * weight k ^ l) :=
-            mul_le_mul (norm_freqX_le k) (hm k) (norm_nonneg _)
-              (mul_nonneg (norm_nonneg _) (weight_pos k).le)
-          _ = _ := by rw [pow_succ]; ring
-      have hmy : ∀ k, ‖multiplierY m k‖ ≤ (‖omega‖ * B) * weight k ^ (l + 1) := by
-        intro k
-        rw [multiplierY, norm_mul]
-        calc
-          _ ≤ (‖omega‖ * weight k) * (B * weight k ^ l) :=
-            mul_le_mul (norm_freqY_le k) (hm k) (norm_nonneg _)
-              (mul_nonneg (norm_nonneg _) (weight_pos k).le)
-          _ = _ := by rw [pow_succ]; ring
-      have hbshift : JetBound f S (n + (l + 1) + 2) C := by
-        convert! h using 1
-        omega
-      have hx := ih (l + 1) (mul_nonneg (norm_nonneg _) hB) hmx hf hp hC hbshift hmg.mulX
-      have hy := ih (l + 1) (mul_nonneg (norm_nonneg _) hB) hmy hf hp hC hbshift hmg.mulY
-      have hLS (i : BasisIndex P) : ContDiff ℝ ∞
-          (fun z : Point P => parameterLift i (applyMultiplier m (G i) z)) :=
-        (parameterLift i).contDiff.comp (applyMultiplier_smooth hmg (hG i) (hPG i))
-      have hLSum := ContDiff.sum (fun i (_ : i ∈ (Finset.univ : Finset (BasisIndex P))) => hLS i)
-      have hLX : ContDiff ℝ ∞
-          (fun z : Point P => torusLiftX (P := P) (applyMultiplier (multiplierX m) f z)) :=
-        (torusLiftX (P := P)).contDiff.comp (applyMultiplier_smooth hmg.mulX hf hp)
-      have hLY : ContDiff ℝ ∞
-          (fun z : Point P => torusLiftY (P := P) (applyMultiplier (multiplierY m) f z)) :=
-        (torusLiftY (P := P)).contDiff.comp (applyMultiplier_smooth hmg.mulY hf hp)
-      have he : fderiv ℝ (applyMultiplier m f) = fun z : Point P =>
-          (∑ i : BasisIndex P, parameterLift i (applyMultiplier m (G i) z)) +
-          torusLiftX (P := P) (applyMultiplier (multiplierX m) f z) +
-          torusLiftY (P := P) (applyMultiplier (multiplierY m) f z) :=
-        funext (fderiv_applyMultiplier hmg hf hp)
-      rw [← norm_iteratedFDeriv_fderiv, he]
-      apply (norm_jet_add (hLSum.add hLX) hLY n (p, Y)).trans
-      apply (add_le_add_left (norm_jet_add hLSum hLX n (p, Y)) _).trans
-      apply (add_le_add_left (add_le_add_left (norm_jet_sum hLS n (p, Y)) _) _).trans
-      calc
-        _ ≤ (∑ i : BasisIndex P, ‖parameterLift i‖ *
-              (multiplierJetConstantTwo (P := P) n l * B *
-                (‖(parameterBasis i, (0 : Plane))‖ * C))) +
-            ‖torusLiftX (P := P)‖ *
-              (multiplierJetConstantTwo (P := P) n (l + 1) * (‖omega‖ * B) * C) +
-            ‖torusLiftY (P := P)‖ *
-              (multiplierJetConstantTwo (P := P) n (l + 1) * (‖omega‖ * B) * C) := by
-          apply add_le_add
-          · apply add_le_add
-            · apply Finset.sum_le_sum
-              intro i hi
-              exact (norm_jet_linear (parameterLift i)
-                (applyMultiplier_smooth hmg (hG i) (hPG i)) n (p, Y)).trans
-                (mul_le_mul_of_nonneg_left (hGb i) (norm_nonneg _))
-            · exact (norm_jet_linear (torusLiftX (P := P))
-                (applyMultiplier_smooth hmg.mulX hf hp) n (p, Y)).trans
-                (mul_le_mul_of_nonneg_left hx (norm_nonneg _))
-          · exact (norm_jet_linear (torusLiftY (P := P))
-              (applyMultiplier_smooth hmg.mulY hf hp) n (p, Y)).trans
-              (mul_le_mul_of_nonneg_left hy (norm_nonneg _))
-        _ = _ := by
-          rw [multiplierJetConstantTwo]
-          have hs : (∑ i : BasisIndex P, ‖parameterLift i‖ *
-              (multiplierJetConstantTwo (P := P) n l * B *
-                (‖(parameterBasis i, (0 : Plane))‖ * C))) =
-              (∑ i : BasisIndex P, ‖parameterLift i‖ * ‖(parameterBasis i, (0 : Plane))‖) *
-                multiplierJetConstantTwo (P := P) n l * B * C := by
-            simp only [Finset.sum_mul]
-            apply Finset.sum_congr rfl
-            intro i hi
-            ring
-          rw [hs]
-          ring
+        rw [norm_mul]
+        exact (mul_le_mul_of_nonneg_right (hm k) (norm_nonneg _)).trans_eq (by ring)
+      have hh := (multiplied_coeff_rapid hmg hf hp p).summable_norm.tsum_le_tsum hb'
+        ((ha l).mul_left B)
+      simpa only [coeffSeminorm, pow_zero, one_mul, tsum_mul_left] using hh
+    calc
+      _ ≤ coeffSeminorm 0 (fun k => m k * coefficient f p k) :=
+        norm_series_le (multiplied_coeff_rapid hmg hf hp p) Y
+      _ ≤ B * coeffSeminorm l (coefficient f p) := hb
+      _ ≤ B * ((2 * (3 : ℝ) ^ (l + 2) * C) * Real.sqrt (∑' k : Frequency, (weight k ^ 4)⁻¹)) :=
+        mul_le_mul_of_nonneg_left
+          (coefficient_moment_bound_two hf hp l h p hps) hB
+      _ = _ := by simp only [multiplierJetConstantTwo]; ring
+  · intro q m l B hq hm
+    exact pointwiseMultiplierBound_mul_freq hq hm
 
 theorem applyMultiplier_finiteJets_two (n l : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (m : Frequency → ℂ) (B : ℝ), 0 ≤ B →
@@ -1052,7 +1002,7 @@ theorem applyMultiplier_finiteJets (n l : ℕ) :
   exact hb m B hB hm f S C hf hp hC (h.mono_order (by omega))
 
 /-- Compatibility bound at the former five-derivative budget.
-The sharper estimate is `inverse_finiteJets_three`. -/
+The three-derivative version is `inverse_finiteJets_three`; the sharper two-derivative version is provided in `TwoDerivativeJets`. -/
 theorem inverse_finiteJets (d : Direction) (n : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Source P) (S : Set P) (C : ℝ),
       ContDiff ℝ ∞ f → Periodic f → 0 ≤ C →

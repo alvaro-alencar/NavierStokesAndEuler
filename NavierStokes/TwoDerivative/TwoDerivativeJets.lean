@@ -1,8 +1,8 @@
 import NavierStokes.TwoDerivative.TwoDerivativeBall
 import NavierStokes.SmoothFamilyTorusInverse
 
-/-! Joint derivative bound, based on the certified finite weighted
-square estimate. -/
+/-! Joint-jet bounds for Fourier multipliers with a finite weighted square
+budget, and the two-derivative estimate for the directional inverse. -/
 
 noncomputable section
 
@@ -124,95 +124,20 @@ theorem norm_jet_applyMultiplier_le_square (n l : ℕ) {m : Frequency → ℂ}
     (hmg : PolynomialGrowth m) (p : P) (hps : p ∈ S) (Y : Plane) :
     ‖iteratedFDeriv ℝ n (applyMultiplier m f) (p, Y)‖ ≤
       jointSquareConstant (P := P) n l * B * C := by
-  induction n generalizing l m B f C with
-  | zero =>
-      rw [norm_iteratedFDeriv_zero]
-      have hs := coefficient_product_zero_bound (coefficient f p) m l
-        (by positivity : 0 ≤ 2 * (3 : ℝ) ^ (l + 2) * C) hB
-        (slice_square_moment hf hp l (by simpa only [zero_add] using h) p hps) hm
-      calc
-        _ ≤ coeffSeminorm 0 (fun k => m k * coefficient f p k) :=
-          norm_series_le (multiplied_coeff_rapid hmg hf hp p) Y
-        _ ≤ (2 * (3 : ℝ) ^ (l + 2) * C) * B := hs
-        _ = _ := by simp only [jointSquareConstant]; ring
-  | succ n ih =>
-      let G (i : BasisIndex P) : Source P := parameterPartial (parameterBasis i) f
-      have hG : ∀ i : BasisIndex P, ContDiff ℝ ∞ (G i) :=
-        fun i => parameterPartial_smooth hf _
-      have hPG : ∀ i : BasisIndex P, Periodic (G i) :=
-        fun i => parameterPartial_periodic hp _
-      have hGb : ∀ i : BasisIndex P,
-          ‖iteratedFDeriv ℝ n (applyMultiplier m (G i)) (p, Y)‖ ≤
-            jointSquareConstant (P := P) n l * B *
-              (‖(parameterBasis i, (0 : Plane))‖ * C) := by
-        intro i
-        apply ih l hB hm (hG i) (hPG i) (mul_nonneg (norm_nonneg _) hC)
-        · have hi := h.fixedPartial hf (parameterBasis i, (0 : Plane))
-          convert! hi using 1
-          omega
-        · exact hmg
-      have hmx : SquareBound (multiplierX m) (l + 1) (‖omega‖ * B) := by
-        exact squareBound_mul_freq (q := freqX) (fun k => norm_freqX_le k) hm
-      have hmy : SquareBound (multiplierY m) (l + 1) (‖omega‖ * B) := by
-        exact squareBound_mul_freq (q := freqY) (fun k => norm_freqY_le k) hm
-      have hbshift : JetBound f S (n + (l + 1) + 2) C := by
-        convert! h using 1
-        omega
-      have hx := ih (l + 1) (mul_nonneg (norm_nonneg _) hB) hmx hf hp hC hbshift hmg.mulX
-      have hy := ih (l + 1) (mul_nonneg (norm_nonneg _) hB) hmy hf hp hC hbshift hmg.mulY
-      have hLS (i : BasisIndex P) : ContDiff ℝ ∞
-          (fun z : Point P => parameterLift i (applyMultiplier m (G i) z)) :=
-        (parameterLift i).contDiff.comp (applyMultiplier_smooth hmg (hG i) (hPG i))
-      have hLSum := ContDiff.sum (fun i (_ : i ∈ (Finset.univ : Finset (BasisIndex P))) => hLS i)
-      have hLX : ContDiff ℝ ∞
-          (fun z : Point P => torusLiftX (P := P) (applyMultiplier (multiplierX m) f z)) :=
-        (torusLiftX (P := P)).contDiff.comp (applyMultiplier_smooth hmg.mulX hf hp)
-      have hLY : ContDiff ℝ ∞
-          (fun z : Point P => torusLiftY (P := P) (applyMultiplier (multiplierY m) f z)) :=
-        (torusLiftY (P := P)).contDiff.comp (applyMultiplier_smooth hmg.mulY hf hp)
-      have he : fderiv ℝ (applyMultiplier m f) = fun z : Point P =>
-          (∑ i : BasisIndex P, parameterLift i (applyMultiplier m (G i) z)) +
-          torusLiftX (P := P) (applyMultiplier (multiplierX m) f z) +
-          torusLiftY (P := P) (applyMultiplier (multiplierY m) f z) :=
-        funext (fderiv_applyMultiplier hmg hf hp)
-      rw [← norm_iteratedFDeriv_fderiv, he]
-      apply (norm_jet_add (hLSum.add hLX) hLY n (p, Y)).trans
-      apply (add_le_add_left (norm_jet_add hLSum hLX n (p, Y)) _).trans
-      apply (add_le_add_left (add_le_add_left (norm_jet_sum hLS n (p, Y)) _) _).trans
-      calc
-        _ ≤ (∑ i : BasisIndex P, ‖parameterLift i‖ *
-              (jointSquareConstant (P := P) n l * B *
-                (‖(parameterBasis i, (0 : Plane))‖ * C))) +
-            ‖torusLiftX (P := P)‖ *
-              (jointSquareConstant (P := P) n (l + 1) * (‖omega‖ * B) * C) +
-            ‖torusLiftY (P := P)‖ *
-              (jointSquareConstant (P := P) n (l + 1) * (‖omega‖ * B) * C) := by
-          apply add_le_add
-          · apply add_le_add
-            · apply Finset.sum_le_sum
-              intro i hi
-              exact (norm_jet_linear (parameterLift i)
-                (applyMultiplier_smooth hmg (hG i) (hPG i)) n (p, Y)).trans
-                (mul_le_mul_of_nonneg_left (hGb i) (norm_nonneg _))
-            · exact (norm_jet_linear (torusLiftX (P := P))
-                (applyMultiplier_smooth hmg.mulX hf hp) n (p, Y)).trans
-                (mul_le_mul_of_nonneg_left hx (norm_nonneg _))
-          · exact (norm_jet_linear (torusLiftY (P := P))
-              (applyMultiplier_smooth hmg.mulY hf hp) n (p, Y)).trans
-              (mul_le_mul_of_nonneg_left hy (norm_nonneg _))
-        _ = _ := by
-          rw [jointSquareConstant]
-          have hs : (∑ i : BasisIndex P, ‖parameterLift i‖ *
-              (jointSquareConstant (P := P) n l * B *
-                (‖(parameterBasis i, (0 : Plane))‖ * C))) =
-              (∑ i : BasisIndex P, ‖parameterLift i‖ * ‖(parameterBasis i, (0 : Plane))‖) *
-                jointSquareConstant (P := P) n l * B * C := by
-            simp only [Finset.sum_mul]
-            apply Finset.sum_congr rfl
-            intro i hi
-            ring
-          rw [hs]
-          ring
+  refine norm_jet_applyMultiplier_le_of_scalar_bound SquareBound
+    (jointSquareConstant (P := P)) 2 (fun _ _ => rfl) ?_ ?_
+    n l hB hm hf hp hC h hmg p hps Y
+  · intro l m B hB hm f hf hp S C hC h hmg p hps Y
+    have hs := coefficient_product_zero_bound (coefficient f p) m l
+      (by positivity : 0 ≤ 2 * (3 : ℝ) ^ (l + 2) * C) hB
+      (slice_square_moment hf hp l h p hps) hm
+    calc
+      _ ≤ coeffSeminorm 0 (fun k => m k * coefficient f p k) :=
+        norm_series_le (multiplied_coeff_rapid hmg hf hp p) Y
+      _ ≤ (2 * (3 : ℝ) ^ (l + 2) * C) * B := hs
+      _ = _ := by simp only [jointSquareConstant]; ring
+  · intro q m l B hq hm
+    exact squareBound_mul_freq hq hm
 
 theorem applyMultiplier_finiteJets_square (n l : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (m : Frequency → ℂ) (B : ℝ), 0 ≤ B →
@@ -230,8 +155,8 @@ theorem applyMultiplier_finiteJets_square (n l : ℕ) :
       (Finset.mem_range.mpr (by omega))
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hjK hB) hC
 
-/-- Same directional inverse and same assumptions as the certified
-three-derivative statement, with the budget n+2. Integrated theorem; independent CI is required. -/
+/-- Same directional inverse and same hypotheses as
+`SmoothFamilyTorusInverse.inverse_finiteJets`, with the budget `n + 2`. -/
 theorem inverse_finiteJets_two (d : Direction) (n : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Source P) (S : Set P) (C : ℝ),
       ContDiff ℝ ∞ f → Periodic f → 0 ≤ C →

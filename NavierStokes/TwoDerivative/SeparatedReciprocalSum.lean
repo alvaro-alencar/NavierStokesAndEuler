@@ -2,10 +2,10 @@ import NavierStokes.QuadraticFourierData
 import Mathlib.Analysis.PSeries
 import Mathlib.Algebra.Order.Floor.Semiring
 
-/-! Generic arithmetic lemma for the two-derivative audit.
+/-! Generic arithmetic lemma for the two-derivative inverse.
 The floor map sends separated positive reals injectively into natural
 numbers. Splitting by sign and rescaling gives the finite reciprocal
-square bound. This is a candidate, pending strict Lean/axiom verification. -/
+square bound. -/
 
 noncomputable section
 

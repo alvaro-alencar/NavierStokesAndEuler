@@ -1243,14 +1243,14 @@ theorem meanClass_temporalInverse {a b cL cR : ℝ}
   refine ⟨hclass.weight_nonneg,
     fun n => (temporalInverse_contDiffOn hU (hf n) (hp n)).mono (fun _ hx => hx.2), ?_⟩
   intro m
-  obtain ⟨K, hK, hbound⟩ := UniformFourierAlias.realInverse_finiteJets_three (P := ℝ × S) .temporal m
-  obtain ⟨C, hC, k, hb⟩ := hclass.bounds (m + 3)
+  obtain ⟨K, hK, hbound⟩ := UniformFourierAlias.realInverse_finiteJets_two (P := ℝ × S) .temporal m
+  obtain ⟨C, hC, k, hb⟩ := hclass.bounds (m + 2)
   refine ⟨K * C, mul_nonneg hK hC, k, ?_⟩
   intro n p hpu j hj
   obtain ⟨c, _, hcs, hcf, he⟩ := exists_fiber_localization hU hpu.2 (hf n)
   let B := majorant st (fun _ x => st.zeta x) α C k n p
   have hB : 0 ≤ B := majorant_nonneg st _ α hC k n p (st.zeta_nonneg p hpu)
-  have hin : ∀ i ≤ m + 3, ∀ q ∈ ({(p.1, p.2.1)} : Set (ℝ × S)), ∀ Y,
+  have hin : ∀ i ≤ m + 2, ∀ q ∈ ({(p.1, p.2.1)} : Set (ℝ × S)), ∀ Y,
       ‖iteratedFDeriv ℝ i (UniformFourierAlias.toProduct (localize c (f n))) (q, Y)‖ ≤ B := by
     intro i hi q hq Y
     rcases mem_singleton_iff.mp hq with rfl
