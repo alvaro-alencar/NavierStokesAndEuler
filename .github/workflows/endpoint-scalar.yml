@@ -1,0 +1,60 @@
+name: Endpoint scalar finite-sum assembly
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointScalar.lean'
+      - '.github/workflows/endpoint-scalar.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.SmoothFamilyTorusInverse +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.JetBounds
+      - name: Compile already audited local modules and check scalar candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env bash -c '
+            set -euo pipefail
+            export LEAN_PATH="$PWD:$LEAN_PATH"
+            lean --root="$PWD" -DwarningAsError=true -o audit/EndpointOscillatory.olean audit/EndpointOscillatory.lean
+            lean --root="$PWD" -DwarningAsError=true -o audit/EndpointDyadic.olean audit/EndpointDyadic.lean
+            lean --root="$PWD" -DwarningAsError=true audit/EndpointScalar.lean 2>&1 | tee endpoint-scalar.log
+          '
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-scalar.log').read_text()
+          expected = set(["ProofAudit.EndpointScalar.slice_square_moment_all","ProofAudit.EndpointScalar.parameterJet_finiteJets","ProofAudit.EndpointScalar.momentBudget_of_finiteJets","ProofAudit.EndpointScalar.lowConstant_nonneg","ProofAudit.EndpointScalar.low_ball_integral_bound","ProofAudit.EndpointScalar.high_shell_integral_bound","ProofAudit.EndpointScalar.finite_oscCoeff_endpoint"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-scalar
+          path: endpoint-scalar.log
+          if-no-files-found: ignore
