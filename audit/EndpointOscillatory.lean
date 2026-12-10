@@ -333,7 +333,10 @@ theorem ball_reciprocal_power_square_bound (d : Direction) (s : Finset Frequency
       intro k hk
       rw [show |symbol d k|⁻¹ ^ (q + 1) = |symbol d k|⁻¹ ^ q * |symbol d k|⁻¹ from pow_succ _ _]
       have he : (|symbol d k|⁻¹ : ℝ) ^ 2 = (symbol d k ^ 2)⁻¹ := by
-        rw [← inv_pow, sq_abs]
+        calc
+          _ = |(symbol d k)⁻¹| ^ 2 := by rw [abs_inv]
+          _ = ((symbol d k)⁻¹) ^ 2 := sq_abs _
+          _ = _ := inv_pow _ _
       rw [mul_pow, he]
     _ ≤ ∑ k ∈ s, ((6 * R) ^ q) ^ 2 * (symbol d k ^ 2)⁻¹ := by
       apply Finset.sum_le_sum
@@ -534,9 +537,9 @@ theorem oscKernel_continuous (c : ℂ) : Continuous (oscKernel c) :=
 
 theorem oscKernel_hasDerivAt (c : ℂ) (t : ℝ) :
     HasDerivAt (oscKernel c) (oscKernel c t * c) t := by
-  have h : HasDerivAt (fun x : ℝ => (x : ℂ)) 1 t := by
-    simpa only [id_eq, Complex.ofReal_one] using (hasDerivAt_id t).ofReal_comp
-  simpa only [oscKernel, one_mul] using (h.mul_const c).cexp
+  let L : ℝ →L[ℝ] ℂ := (ContinuousLinearMap.id ℝ ℝ).smulRight c
+  have h := ((Complex.hasStrictFDerivAt_exp_real (L t)).hasFDerivAt.comp t L.hasFDerivAt).hasDerivAt
+  simpa [oscKernel, L, Complex.real_smul, mul_comm] using h
 
 theorem oscKernel_norm (c : ℂ) (hc : c.re = 0) (t : ℝ) :
     ‖oscKernel c t‖ = 1 := by
@@ -553,7 +556,7 @@ theorem oscIntegral_ibp_once {a b : ℝ} {c : ℂ} {g g' : ℝ → ℂ}
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun t _ => (hg t).mul (oscKernel_hasDerivAt c t))
     (((hg'.mul hk).add (hg0.mul (hk.mul continuous_const))).intervalIntegrable a b)
-  rw [ha, hb, zero_mul, zero_mul, sub_zero] at hFTC
+  simp only [Pi.mul_apply, ha, hb, zero_mul, sub_zero] at hFTC
   rw [intervalIntegral.integral_add ((hg'.mul hk).intervalIntegrable a b)
     ((hg0.mul (hk.mul continuous_const)).intervalIntegrable a b)] at hFTC
   have he : (fun t => g t * (oscKernel c t * c)) =
@@ -563,7 +566,9 @@ theorem oscIntegral_ibp_once {a b : ℝ} {c : ℂ} {g g' : ℝ → ℂ}
   rw [he, intervalIntegral.integral_const_mul] at hFTC
   change oscIntegral a b c g' + c * oscIntegral a b c g = 0 at hFTC
   have hsum : c * oscIntegral a b c g = -oscIntegral a b c g' :=
-    eq_neg_of_add_eq_zero_left hFTC
+    calc
+      _ = (oscIntegral a b c g' + c * oscIntegral a b c g) - oscIntegral a b c g' := by ring
+      _ = _ := by rw [hFTC, zero_sub]
   calc
     oscIntegral a b c g = c⁻¹ * (c * oscIntegral a b c g) := by
       rw [← mul_assoc, inv_mul_cancel₀ hc, one_mul]
@@ -604,7 +609,7 @@ theorem oscIntegral_norm_le_integral_norm {a b : ℝ} (hab : a ≤ b)
     ‖oscIntegral a b c g‖ ≤ ∫ t in a..b, ‖g t‖ := by
   unfold oscIntegral
   have h := intervalIntegral.norm_integral_le_integral_norm
-    (f := fun t => g t * oscKernel c t) hab
+    (μ := volume) (f := fun t => g t * oscKernel c t) hab
   simpa only [norm_mul, oscKernel_norm c hc, mul_one] using h
 
 /-- Frequency modes along a translated torus line split into a fixed
