@@ -26,7 +26,7 @@ theorem parameterJet_contDiff_finite (q n : ℕ) {f : ParametricTorusInverse.Sou
   | zero => simpa [ParametricTorusInverse.parameterJet] using hf
   | succ q ih =>
     have hpartial : ContDiff ℝ ((n + q : ℕ) : ℕ∞) (ParametricTorusInverse.parameterPartial f) :=
-      parameterPartial_finite (n + q) (by simpa [Nat.add_assoc] using hf)
+      parameterPartial_finite (n + q) (by simpa [Nat.add_assoc, add_assoc] using hf)
     change ContDiff ℝ (n : ℕ∞)
       (ParametricTorusInverse.parameterJet q (ParametricTorusInverse.parameterPartial f))
     exact ih hpartial
