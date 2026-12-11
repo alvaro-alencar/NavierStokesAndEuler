@@ -202,8 +202,168 @@ theorem finite_oscCoeff_endpoint_finite (d : Direction) (M H : ℝ)
 
 end ProofAudit.EndpointFiniteScalar
 
+
+/-! Finite-order plane Fourier moments, using the original coefficients and
+coordinate jets. The radial-to-plane joint jet norm transfer is separate. -/
+namespace ProofAudit.EndpointFinitePlane
+open NavierStokes.TorusInverse NavierStokes.SmoothFourierData
+open NavierStokes.QuadraticFourierData
+open Set Function MeasureTheory
+open scoped ContDiff BigOperators Interval Topology
+
+theorem partialX_finite {f : Plane → ℂ} (n : ℕ)
+    (hf : ContDiff ℝ ((n : ℕ∞) + 1) f) :
+    ContDiff ℝ (n : ℕ∞) (partialX f) :=
+  (ContinuousLinearMap.apply ℝ ℂ (1, 0)).contDiff.comp
+    (hf.fderiv_right (by simp))
+
+theorem xJet_contDiff_finite (q n : ℕ) {f : Plane → ℂ}
+    (hf : ContDiff ℝ ((n + q : ℕ) : ℕ∞) f) :
+    ContDiff ℝ (n : ℕ∞) (xJet q f) := by
+  induction q generalizing f with
+  | zero => simpa [xJet] using hf
+  | succ q ih =>
+    have hpartial : ContDiff ℝ ((n + q : ℕ) : ℕ∞) (partialX f) :=
+      partialX_finite (n + q) (by simpa [Nat.add_assoc, add_assoc] using hf)
+    change ContDiff ℝ (n : ℕ∞) (xJet q (partialX f))
+    exact ih hpartial
+
+theorem coefficient_partialX_finite {f : Plane → ℂ} (hf : ContDiff ℝ 1 f)
+    (hp : UnitPeriodic f) {k : Frequency} (hk : k.1 ≠ 0) :
+    coefficient f k = (omega * (k.1 : ℂ))⁻¹ * coefficient (partialX f) k := by
+  have heq : (fun y => unitCoeff (fun x => f (x, y)) k.1) =
+      (fun y => (omega * (k.1 : ℂ))⁻¹ * unitCoeff (fun x => partialX f (x, y)) k.1) := by
+    funext y
+    apply unitCoeff_of_hasDerivAt hk
+    · intro x
+      exact hasDerivAt_slice ((hf.differentiable (by simp)) (x, y))
+    · exact (partialX_finite (f := f) 0 (by simpa using hf)).continuous.comp (continuous_id.prodMk continuous_const)
+    · simpa using hp (0, y) (1, 0)
+  unfold coefficient
+  rw [heq, unitCoeff_const_mul]
+
+/-- Repeated periodic integration by parts requires exactly p derivatives. -/
+theorem coefficient_xJet_finite {f : Plane → ℂ} (p : ℕ)
+    (hf : ContDiff ℝ (p : ℕ∞) f) (hp : UnitPeriodic f)
+    {k : Frequency} (hk : k.1 ≠ 0) :
+    coefficient f k = (omega * (k.1 : ℂ))⁻¹ ^ p * coefficient (xJet p f) k := by
+  induction p with
+  | zero => simp only [pow_zero, one_mul, xJet_zero]
+  | succ p ih =>
+    have hprev : ContDiff ℝ (p : ℕ∞) f := hf.of_le (by exact_mod_cast Nat.le_succ p)
+    have hnext : ContDiff ℝ 1 (xJet p f) :=
+      xJet_contDiff_finite p 1 (by simpa [Nat.add_comm, add_comm] using hf)
+    rw [ih hprev, coefficient_partialX_finite hnext (xJet_periodic hp p) hk,
+      xJet_succ, pow_succ, mul_assoc]
+
+theorem first_frequency_moment_le_jet_finite {f : Plane → ℂ}
+    (q : ℕ) (hf : ContDiff ℝ (q : ℕ∞) f) (hp : UnitPeriodic f) {k : Frequency}
+    (hk : k.1 ≠ 0) :
+    |(k.1 : ℝ)| ^ q * ‖coefficient f k‖ ≤ ‖coefficient (xJet q f) k‖ := by
+  have hsymbol : omega * (k.1 : ℂ) ≠ 0 :=
+    mul_ne_zero omega_ne_zero (by exact_mod_cast hk)
+  have hident : (omega * (k.1 : ℂ)) ^ q * coefficient f k =
+      coefficient (xJet q f) k := by
+    rw [coefficient_xJet_finite q hf hp hk, ← mul_assoc, ← mul_pow,
+      mul_inv_cancel₀ hsymbol, one_pow, one_mul]
+  have hn := congrArg norm hident
+  simp only [norm_mul, norm_pow, Complex.norm_intCast] at hn
+  have hfreq : |(k.1 : ℝ)| ≤ ‖omega‖ * |(k.1 : ℝ)| := by
+    simpa only [one_mul] using
+      mul_le_mul_of_nonneg_right norm_omega_ge_one (abs_nonneg (k.1 : ℝ))
+  exact (mul_le_mul_of_nonneg_right
+    (pow_le_pow_left₀ (abs_nonneg _) hfreq q) (norm_nonneg _)).trans_eq hn
+
+theorem coefficient_weighted_square_le_finite {f : Plane → ℂ}
+    (q : ℕ) (hf : ContDiff ℝ (q : ℕ∞) f) (hp : UnitPeriodic f) (k : Frequency) :
+    (weight k ^ q * ‖coefficient f k‖) ^ 2 ≤
+      ((3 : ℝ) ^ q) ^ 2 *
+      (‖coefficient f k‖ ^ 2 + ‖coefficient (xJet q f) k‖ ^ 2 +
+        ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2) := by
+  let D : ℝ := (3 : ℝ) ^ q
+  let a := ‖coefficient f k‖
+  let b := ‖coefficient (xJet q f) k‖
+  let c := ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖
+  change (weight k ^ q * a) ^ 2 ≤ D ^ 2 * (a ^ 2 + b ^ 2 + c ^ 2)
+  have hnon : 0 ≤ weight k ^ q * a := mul_nonneg (pow_nonneg (weight_pos k).le _) (norm_nonneg _)
+  have hs {v : ℝ} (hv : weight k ^ q * a ≤ D * v)
+      (hv' : v ^ 2 ≤ a ^ 2 + b ^ 2 + c ^ 2) :
+      (weight k ^ q * a) ^ 2 ≤ D ^ 2 * (a ^ 2 + b ^ 2 + c ^ 2) := by
+    calc
+      _ ≤ (D * v) ^ 2 := pow_le_pow_left₀ hnon hv 2
+      _ = D ^ 2 * v ^ 2 := mul_pow _ _ _
+      _ ≤ _ := mul_le_mul_of_nonneg_left hv' (sq_nonneg _)
+  by_cases hk : k = 0
+  · refine hs (v := a) ?_ ?_
+    · have hw : weight k = 1 := by rw [hk]; norm_num [weight]
+      rw [hw, one_pow, one_mul]
+      exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 3))
+    · linarith [sq_nonneg b, sq_nonneg c]
+  rcases le_total |(k.2 : ℝ)| |(k.1 : ℝ)| with hdom | hdom
+  · refine hs (v := b) ?_ ?_
+    · have hne := dominant_coordinate_ne_zero hk hdom
+      exact weight_moment_of_dominant hne hdom (norm_nonneg _)
+        (first_frequency_moment_le_jet_finite q hf hp hne)
+    · linarith [sq_nonneg a, sq_nonneg c]
+  · refine hs (v := c) ?_ ?_
+    · have hswap : (k.2, k.1) ≠ (0 : Frequency) := by
+        intro h
+        exact hk (Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h))
+      have hne := dominant_coordinate_ne_zero hswap hdom
+      have h := weight_moment_of_dominant hne hdom
+        (norm_nonneg (coefficient (swapFunction f) (k.2, k.1)))
+        (first_frequency_moment_le_jet_finite q (f := swapFunction f)
+          (hf.comp (contDiff_snd.prodMk contDiff_fst)) (swapFunction_periodic hp) hne)
+      rw [← coefficient_swap hf.continuous k] at h
+      have hw : weight (k.2, k.1) = weight k := by unfold weight; dsimp; ring
+      simpa only [hw, a, c, D] using h
+    · linarith [sq_nonneg a, sq_nonneg b]
+
+theorem coefficient_square_moment_bound_finite {f : Plane → ℂ}
+    (q : ℕ) (hf : ContDiff ℝ (q : ℕ∞) f) (hp : UnitPeriodic f) {C : ℝ}
+    (hzero : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖f (x, y)‖ ≤ C)
+    (hfirst : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1, ‖xJet q f (x, y)‖ ≤ C)
+    (hsecond : ∀ x ∈ Icc (0 : ℝ) 1, ∀ y ∈ Icc (0 : ℝ) 1,
+      ‖xJet q (swapFunction f) (x, y)‖ ≤ C)
+    (s : Finset Frequency) :
+    ∑ k ∈ s, (weight k ^ q * ‖coefficient f k‖) ^ 2 ≤
+      (2 * (3 : ℝ) ^ q * C) ^ 2 := by
+  have h0 := plane_coefficient_square_sum_le hf.continuous hp hzero s
+  have h1 := plane_coefficient_square_sum_le (xJet_contDiff_finite q 0 (f := f) (by simpa using hf)).continuous
+    (xJet_periodic hp q) hfirst s
+  let e : Frequency ↪ Frequency := (Equiv.prodComm ℤ ℤ).toEmbedding
+  have h2' := plane_coefficient_square_sum_le
+    (xJet_contDiff_finite q 0 (f := swapFunction f) (by simpa using
+      (hf.comp (contDiff_snd.prodMk contDiff_fst) : ContDiff ℝ (q : ℕ∞) (swapFunction f)))).continuous
+    (xJet_periodic (swapFunction_periodic hp) q) hsecond (s.map e)
+  have h2 : ∑ k ∈ s, ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2 ≤ C ^ 2 := by
+    rw [Finset.sum_map] at h2'
+    exact h2'
+  calc
+    _ ≤ ∑ k ∈ s, ((3 : ℝ) ^ q) ^ 2 *
+        (‖coefficient f k‖ ^ 2 + ‖coefficient (xJet q f) k‖ ^ 2 +
+          ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2) :=
+      Finset.sum_le_sum (fun k _ => coefficient_weighted_square_le_finite q hf hp k)
+    _ = ((3 : ℝ) ^ q) ^ 2 *
+        ((∑ k ∈ s, ‖coefficient f k‖ ^ 2) +
+          (∑ k ∈ s, ‖coefficient (xJet q f) k‖ ^ 2) +
+          (∑ k ∈ s, ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2)) := by
+      rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, Finset.mul_sum]
+    _ ≤ ((3 : ℝ) ^ q) ^ 2 * (4 * C ^ 2) :=
+      mul_le_mul_of_nonneg_left (by linarith [sq_nonneg C]) (sq_nonneg _)
+    _ = _ := by ring
+
+end ProofAudit.EndpointFinitePlane
+
 #print axioms ProofAudit.EndpointFiniteScalar.parameterJet_contDiff_finite
 #print axioms ProofAudit.EndpointFiniteScalar.finite_coefficient_oscIntegral_norm_le_finite
 #print axioms ProofAudit.EndpointFiniteScalar.low_ball_integral_bound_finite
 #print axioms ProofAudit.EndpointFiniteScalar.high_shell_integral_bound_finite
 #print axioms ProofAudit.EndpointFiniteScalar.finite_oscCoeff_endpoint_finite
+#print axioms ProofAudit.EndpointFinitePlane.partialX_finite
+#print axioms ProofAudit.EndpointFinitePlane.xJet_contDiff_finite
+#print axioms ProofAudit.EndpointFinitePlane.coefficient_partialX_finite
+#print axioms ProofAudit.EndpointFinitePlane.coefficient_xJet_finite
+#print axioms ProofAudit.EndpointFinitePlane.first_frequency_moment_le_jet_finite
+#print axioms ProofAudit.EndpointFinitePlane.coefficient_weighted_square_le_finite
+#print axioms ProofAudit.EndpointFinitePlane.coefficient_square_moment_bound_finite

@@ -45,7 +45,7 @@ jobs:
           import re
           from pathlib import Path
           log = Path('endpoint-finite-scalar.log').read_text()
-          expected = set(["ProofAudit.EndpointFiniteScalar.parameterJet_contDiff_finite","ProofAudit.EndpointFiniteScalar.finite_coefficient_oscIntegral_norm_le_finite","ProofAudit.EndpointFiniteScalar.low_ball_integral_bound_finite","ProofAudit.EndpointFiniteScalar.high_shell_integral_bound_finite","ProofAudit.EndpointFiniteScalar.finite_oscCoeff_endpoint_finite"])
+          expected = set(["ProofAudit.EndpointFiniteScalar.parameterJet_contDiff_finite","ProofAudit.EndpointFiniteScalar.finite_coefficient_oscIntegral_norm_le_finite","ProofAudit.EndpointFiniteScalar.low_ball_integral_bound_finite","ProofAudit.EndpointFiniteScalar.high_shell_integral_bound_finite","ProofAudit.EndpointFiniteScalar.finite_oscCoeff_endpoint_finite","ProofAudit.EndpointFinitePlane.partialX_finite","ProofAudit.EndpointFinitePlane.xJet_contDiff_finite","ProofAudit.EndpointFinitePlane.coefficient_partialX_finite","ProofAudit.EndpointFinitePlane.coefficient_xJet_finite","ProofAudit.EndpointFinitePlane.first_frequency_moment_le_jet_finite","ProofAudit.EndpointFinitePlane.coefficient_weighted_square_le_finite","ProofAudit.EndpointFinitePlane.coefficient_square_moment_bound_finite"])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
