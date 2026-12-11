@@ -40,12 +40,8 @@ theorem exists_nonzero_integral_bump {a b : ℝ} (hab : a < b) :
       exact ht (by simp [hz])
     rw [hgs] at ht'
     exact ⟨ht'.1.le, ht'.2.le⟩
-  · have hgint : IntervalIntegrable g volume a b :=
-      hgd.continuous.intervalIntegrable a b
-    have he := Complex.ofRealCLM.intervalIntegral_comp_comm (μ := volume) hgint
-    change (∫ t in a..b, (g t : ℂ)) = ((∫ t in a..b, g t) : ℂ) at he
-    rw [he, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hi]
-    exact hi
+  · simpa only [intervalIntegral.integral_ofReal, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos hi] using hi
 
 theorem compact_bump_jets {a b : ℝ} {ψ : ℝ → ℂ}
     (hψ : ContDiff ℝ ∞ ψ) (r : ℕ) :
