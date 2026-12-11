@@ -401,7 +401,7 @@ theorem repeatPartial_contDiff_finite {f : E → F} (v : E) (q n : ℕ)
   | succ q ih =>
     have hp : ContDiff ℝ ((n + q : ℕ) : ℕ∞) (fun x => fderiv ℝ f x v) :=
       (ContinuousLinearMap.apply ℝ F v).contDiff.comp
-        (hf.fderiv_right (by simp [Nat.add_assoc, add_assoc]))
+        (hf.fderiv_right (by simp [add_assoc]))
     rw [repeatPartial, Function.iterate_succ_apply]
     exact ih hp
 
