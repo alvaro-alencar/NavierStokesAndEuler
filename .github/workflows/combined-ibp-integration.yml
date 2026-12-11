@@ -7,6 +7,7 @@ on:
       - 'audit/CombinedIBPIntegrationAudit.lean'
       - 'audit/EndpointCoreIntegrationAudit.lean'
       - 'audit/EndpointFiberIntegrationAudit.lean'
+      - 'audit/EndpointAliasIntegrationAudit.lean'
       - '.github/workflows/combined-ibp-integration.yml'
   workflow_dispatch:
 permissions:
@@ -74,6 +75,26 @@ jobs:
               assert axioms <= allowed, (name, axioms - allowed)
               print(name, 'OK', sorted(axioms))
           PY
+      - name: Compile and strictly audit the complex endpoint alias
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +NavierStokes.Endpoint.Alias 2>&1 | tee endpoint-alias-build.log
+          lake env lean -DwarningAsError=true NavierStokes/Endpoint/Alias.lean
+          lake env lean -DwarningAsError=true audit/EndpointAliasIntegrationAudit.lean 2>&1 | tee endpoint-alias-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          expected = set(["NavierStokes.Endpoint.Alias.totalIntegral_admissible_endpoint","NavierStokes.Endpoint.Alias.exactAlias_admissible_endpoint"])
+          log = Path('endpoint-alias-axioms.log').read_text()
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
       - name: Build the changed modules and the Clay targets first (fails fast)
         shell: bash
         run: |
@@ -116,6 +137,8 @@ jobs:
             endpoint-core-axioms.log
             endpoint-fiber-build.log
             endpoint-fiber-axioms.log
+            endpoint-alias-build.log
+            endpoint-alias-axioms.log
           if-no-files-found: ignore
   comparator:
     needs: integrated
