@@ -136,6 +136,7 @@ theorem realCentered_jet_le_two_finite {f : P × Plane → ℝ} (n : ℕ)
   have h2 := norm_jet_liftedAverage_le_finite n hf z C h
   exact (norm_sub_le _ _).trans (by linarith)
 
+omit [NormedSpace ℝ P] in
 theorem realCentered_zeroMean_continuous {f : P × Plane → ℝ} (hf : Continuous f) :
     ∀ q, parameterMean (realCentered f) q = 0 := by
   intro q
