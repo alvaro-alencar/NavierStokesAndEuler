@@ -1,0 +1,64 @@
+name: Endpoint integrated mean and physical transfer
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointPhysical.lean'
+      - 'audit/EndpointFiber.lean'
+      - 'audit/EndpointJet.lean'
+      - 'audit/EndpointScalar.lean'
+      - 'audit/EndpointReconstruction.lean'
+      - 'audit/EndpointOscillatory.lean'
+      - 'audit/EndpointDyadic.lean'
+      - '.github/workflows/endpoint-physical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  physical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.SmoothFamilyTorusInverse +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.JetBounds +NavierStokes.GaugeAliasDecay
+      - name: Compile local dependencies and audit endpoint theorem
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean/audit
+          for m in EndpointOscillatory EndpointDyadic EndpointScalar EndpointReconstruction EndpointJet EndpointFiber; do
+            lake env lean --root="$PWD" -DwarningAsError=true -o ".lake/build/lib/lean/audit/$m.olean" "audit/$m.lean"
+          done
+          lake env lean --root="$PWD" -DwarningAsError=true audit/EndpointPhysical.lean 2>&1 | tee endpoint-physical.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-physical.log').read_text()
+          expected = set(["ProofAudit.EndpointPhysical.translateIntegrand_smooth","ProofAudit.EndpointPhysical.parameterDerivative_translate","ProofAudit.EndpointPhysical.translateAverage_hasFDerivAt","ProofAudit.EndpointPhysical.translateAverage_contDiff","ProofAudit.EndpointPhysical.iteratedFDeriv_translateAverage","ProofAudit.EndpointPhysical.norm_jet_translateAverage_le","ProofAudit.EndpointPhysical.liftedAverage_eq_mean","ProofAudit.EndpointPhysical.liftedAverage_smooth","ProofAudit.EndpointPhysical.norm_jet_liftedAverage_le","ProofAudit.EndpointPhysical.realCentered_jet_le_two","ProofAudit.EndpointPhysical.realCentered_finiteJets_zero","ProofAudit.EndpointPhysical.realCenterSource_finiteJets_zero","ProofAudit.EndpointPhysical.realCenterSource_finiteJets_fiber_zero","ProofAudit.EndpointPhysical.real_totalIntegral_endpoint_fiber_of_mass_zero","ProofAudit.EndpointPhysical.physicalTotal_endpoint_fiber","ProofAudit.EndpointPhysical.physicalTotal_endpoint_local","ProofAudit.EndpointPhysical.compactAlias_endpoint_local"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-physical
+          path: endpoint-physical.log
+          if-no-files-found: ignore
