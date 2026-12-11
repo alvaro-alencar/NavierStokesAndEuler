@@ -6,6 +6,7 @@ on:
       - 'NavierStokes/**'
       - 'audit/CombinedIBPIntegrationAudit.lean'
       - 'audit/EndpointCoreIntegrationAudit.lean'
+      - 'audit/EndpointFiberIntegrationAudit.lean'
       - '.github/workflows/combined-ibp-integration.yml'
   workflow_dispatch:
 permissions:
@@ -43,6 +44,28 @@ jobs:
           expected = set(re.findall(r'^#print axioms (\S+)$', source, re.M))
           assert len(expected) == 79, len(expected)
           log = Path('endpoint-core-axioms.log').read_text()
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Compile and strictly audit the relocated endpoint fiber
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +NavierStokes.Endpoint.Fiber 2>&1 | tee endpoint-fiber-build.log
+          lake env lean -DwarningAsError=true NavierStokes/Endpoint/Fiber.lean
+          lake env lean -DwarningAsError=true audit/EndpointFiberIntegrationAudit.lean 2>&1 | tee endpoint-fiber-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('audit/EndpointFiberIntegrationAudit.lean').read_text()
+          expected = set(re.findall(r'^#print axioms (\S+)$', source, re.M))
+          assert len(expected) == 13, len(expected)
+          log = Path('endpoint-fiber-axioms.log').read_text()
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
@@ -91,6 +114,8 @@ jobs:
             full-build.log
             endpoint-core-build.log
             endpoint-core-axioms.log
+            endpoint-fiber-build.log
+            endpoint-fiber-axioms.log
           if-no-files-found: ignore
   comparator:
     needs: integrated
