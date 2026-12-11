@@ -109,7 +109,7 @@ theorem fiberJetEval_supported_finite {a b : ℝ} {f : FiberPoint S → ℂ}
     exact TransportPrimitive.fixedDeriv_supported
       (ih (Fin.tail w) (hf.of_le (by exact_mod_cast Nat.le_succ j))) _
 
-theorem fiberJetEval_finiteJets_finite {f : FiberPoint S → ℂ} {A : Set FiberPoint S} {C : ℝ} (j : ℕ) :
+theorem fiberJetEval_finiteJets_finite {f : FiberPoint S → ℂ} {A : Set (FiberPoint S)} {C : ℝ} (j : ℕ) :
     ∀ (r : ℕ) (w : Fin j → FiberPoint S), ContDiff ℝ ((r+j : ℕ) : ℕ∞) f →
       FiniteJetBound (r+j) f A C →
         FiniteJetBound r (fiberJetEval j w f) A (C * ∏ i, ‖w i‖) := by
@@ -282,7 +282,9 @@ theorem totalIntegral_endpoint_fiber_finite (d : Direction) {a b : ℝ}
     fiberJetEval_contDiff_finite j (2*p) w hfull
   obtain ⟨hgp,hgm⟩ := fiberJetEval_periodic_zeroMean_finite hper hm j w hjreg
   have hgs : RadialAlias.RadiallySupported a b g := fiberJetEval_supported_finite hs j w hjreg
-  have hjet := fiberJetEval_finiteJets_finite j (2*p) w hfull (h.of_le (by omega))
+  have hjet : FiniteJetBound (2*p) g (fiberShell a b s) (C * ∏ i, ‖w i‖) :=
+    fiberJetEval_finiteJets_finite j (2*p) w hfull
+      (h.of_le (show 2*p+j ≤ m+2*p by omega))
   have hslice : FiniteJetBound (2*p) (radialSlice g s) (Prod.fst ⁻¹' Icc a b)
       (C * ∏ i, ‖w i‖) := by
     intro i hi x hx
