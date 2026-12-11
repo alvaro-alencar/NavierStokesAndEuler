@@ -5,6 +5,7 @@ on:
     paths:
       - 'NavierStokes/**'
       - 'audit/CombinedIBPIntegrationAudit.lean'
+      - 'audit/EndpointCoreIntegrationAudit.lean'
       - '.github/workflows/combined-ibp-integration.yml'
   workflow_dispatch:
 permissions:
@@ -26,6 +27,133 @@ jobs:
           test: 'false'
           lint: 'false'
           use-mathlib-cache: 'true'
+      - name: Compile and strictly audit the relocated endpoint core
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +NavierStokes.Endpoint.Jet 2>&1 | tee endpoint-core-build.log
+          for module in Oscillatory Dyadic Scalar Reconstruction Jet; do
+            lake env lean -DwarningAsError=true "NavierStokes/Endpoint/$module.lean"
+          done
+          lake env lean -DwarningAsError=true audit/EndpointCoreIntegrationAudit.lean 2>&1 | tee endpoint-core-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('audit/EndpointCoreIntegrationAudit.lean').read_text()
+          expected = set(re.findall(r'^#print axioms (\S+)
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +NavierStokes.TwoDerivative.DirectInversePowers +NavierStokes.UniformFourierAlias +NavierStokes.GaugeAliasDecay +NavierStokes.PhysicalMeanDomain +NavierStokes.VariableGaugeMean +NavierStokes.ComparatorSolution +ComparatorChallenges.NavierStokes 2>&1 | tee targeted-build.log
+      - name: Build the entire project using README command
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee full-build.log
+      - name: Check integrated estimates and both original targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/CombinedIBPIntegrationAudit.lean | tee integration-lean.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('integration-lean.log').read_text()
+          expected = set(["NavierStokes.TwoDerivative.DirectInversePowers.squareBound_mul_linear","NavierStokes.TwoDerivative.DirectInversePowers.squareBound_positive_powers","NavierStokes.TwoDerivative.DirectInversePowers.inverse_power_growth","NavierStokes.TwoDerivative.DirectInversePowers.inverse_power_squareBound","NavierStokes.TwoDerivative.DirectInversePowers.inverse_power_finiteJets","NavierStokes.TwoDerivative.DirectInversePowers.torusMode_mul","NavierStokes.TwoDerivative.DirectInversePowers.torusCoefficient_series","NavierStokes.TwoDerivative.DirectInversePowers.planeCoefficient_series","NavierStokes.TwoDerivative.DirectInversePowers.coefficient_applyMultiplier","NavierStokes.TwoDerivative.DirectInversePowers.inverse_applyMultiplier","NavierStokes.UniformFourierAlias.iteratedFDeriv_translateAverage","NavierStokes.UniformFourierAlias.norm_jet_translateAverage_le","NavierStokes.UniformFourierAlias.liftedAverage_eq_mean","NavierStokes.UniformFourierAlias.norm_jet_liftedAverage_le","NavierStokes.UniformFourierAlias.realCentered_jet_le_two","NavierStokes.UniformFourierAlias.realCentered_finiteJets_zero","NavierStokes.UniformFourierAlias.realCenterSource_finiteJets_zero","NavierStokes.UniformFourierAlias.radialJet_smooth","NavierStokes.UniformFourierAlias.radialJet_periodic","NavierStokes.UniformFourierAlias.radialJet_bound","NavierStokes.UniformFourierAlias.toProduct_sourceJet_power","NavierStokes.UniformFourierAlias.sourceJet_finiteJets_ibpFiber_sharp","NavierStokes.UniformFourierAlias.totalIntegral_finiteJets_sharp","NavierStokes.UniformFourierAlias.exactAlias_finiteJets_sharp","NavierStokes.UniformFourierAlias.real_totalIntegral_finiteJets_sharp","NavierStokes.UniformFourierAlias.real_exactAlias_finiteJets_sharp","NavierStokes.UniformFourierAlias.real_exactAlias_finiteJets_of_integratedMean_zero_sharp","NavierStokes.UniformFourierAlias.meanClass_alias_superflat","NavierStokes.UniformFourierAlias.meanClass_realCenterSource","NavierStokes.GaugeAliasDecay.sourceJet_finiteJets_fiber_sharp","NavierStokes.GaugeAliasDecay.totalIntegral_finiteJets_fiber_sharp","NavierStokes.GaugeAliasDecay.real_totalIntegral_finiteJets_fiber_sharp","NavierStokes.GaugeAliasDecay.realCenterSource_finiteJets_fiber_zero","NavierStokes.GaugeAliasDecay.real_totalIntegral_finiteJets_fiber_of_mass_zero_sharp","NavierStokes.GaugeAliasDecay.physicalTotal_finiteJets_fiber_sharp","NavierStokes.GaugeAliasDecay.physicalTotal_finiteJets_local_sharp","NavierStokes.GaugeAliasDecay.compactAlias_finiteJets_local_sharp","NavierStokes.GaugeAliasDecay.localBandJets_compactAlias_gain","NavierStokes.UniformFourierAlias.totalIntegral_finiteJets_loss_three","NavierStokes.UniformFourierAlias.exactAlias_finiteJets_loss_three","NavierStokes.UniformFourierAlias.real_totalIntegral_finiteJets_loss_three","NavierStokes.UniformFourierAlias.real_exactAlias_finiteJets_loss_three","NavierStokes.UniformFourierAlias.real_exactAlias_finiteJets_of_integratedMean_zero_loss_three","NavierStokes.GaugeAliasDecay.sourceJet_finiteJets_fiber_loss_three","NavierStokes.GaugeAliasDecay.totalIntegral_finiteJets_fiber_loss_three","NavierStokes.GaugeAliasDecay.real_totalIntegral_finiteJets_fiber_loss_three","NavierStokes.GaugeAliasDecay.real_totalIntegral_finiteJets_fiber_of_mass_zero_loss_three","NavierStokes.GaugeAliasDecay.physicalTotal_finiteJets_fiber_loss_three","NavierStokes.GaugeAliasDecay.physicalTotal_finiteJets_local_loss_three","NavierStokes.GaugeAliasDecay.compactAlias_finiteJets_local_loss_three","NavierStokes.Comparator.navier_stokes_breakdown_R3","NavierStokes.Comparator.navier_stokes_breakdown_periodic"])
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          seen = {}
+          for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log):
+              seen[name] = {x.strip() for x in axioms.split(',') if x.strip()}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve integration log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-lean-check
+          path: |
+            integration-lean.log
+            targeted-build.log
+            full-build.log
+          if-no-files-found: ignore
+  comparator:
+    needs: integrated
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: proof
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Zouuup/landrun
+          ref: 573aa723afb16bb1da2dbe24fc00df46cd0ad13b
+          path: landrun
+      - uses: actions/checkout@v4
+        with:
+          repository: ammkrn/nanoda_lib
+          ref: 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          path: nanoda
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Build genuine Landrun sandbox
+        working-directory: landrun
+        run: go build -o landrun cmd/landrun/main.go
+      - name: Build independent Nanoda kernel
+        working-directory: nanoda
+        run: cargo build --release
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proof
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Build pinned Comparator and exporter (not the solution)
+        working-directory: proof
+        run: |
+          set -euo pipefail
+          git diff --exit-code f9e8bc5b38b6e212696e8a30e3e91517af887bbd HEAD -- ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+          lake build lean4export comparator
+          test -x .lake/packages/lean4export/.lake/build/bin/lean4export
+          test -x .lake/packages/Comparator/.lake/build/bin/comparator
+      - name: Independently check both Clay targets with the real sandbox and Nanoda
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/nanoda/target/release:$GITHUB_WORKSPACE/landrun:$PWD/.lake/packages/lean4export/.lake/build/bin:$PATH"
+          command -v landrun
+          command -v nanoda_bin
+          command -v lean4export
+          # Pinned Comparator README requires the AF_UNIX restriction for its sandbox.
+          # No fake-landrun or silent fallback: a runner without this facility fails.
+          systemd-run --user --wait --pipe --property=RestrictAddressFamilies=~AF_UNIX --working-directory="$PWD" -E "PATH=$PATH" -- bash -c 'lake exe comparator ComparatorChallenges/NavierStokes.json' 2>&1 | tee comparator.log
+      - name: Preserve Comparator log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-comparator
+          path: proof/comparator.log
+          if-no-files-found: ignore
+, source, re.M))
+          assert len(expected) == 79, len(expected)
+          log = Path('endpoint-core-axioms.log').read_text()
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
       - name: Build the changed modules and the Clay targets first (fails fast)
         shell: bash
         run: |
