@@ -149,7 +149,7 @@ theorem totalIntegral_eq_tsum_translatedTerm_finite (d : Direction) (M : ℝ)
       exact (translatedTerm_sum_finite d M hf hp hB hm z t ht).symm
     _ = _ := by
       simp_rw [intervalIntegral.integral_of_le hab]
-      exact integral_tsum_of_summable_integral_norm hi hn
+      exact (integral_tsum_of_summable_integral_norm hi hn).symm
 
 theorem oscIntegral_coeff_summable_norm_finite (d : Direction) (M : ℝ)
     {a b B : ℝ} (hab : a ≤ b)
@@ -207,8 +207,8 @@ theorem totalIntegral_norm_le_of_finite_osc_sums_finite (d : Direction) (M : ℝ
   change ‖∑' k : Frequency, mode k (z.2 - (M * z.1) • vector d) * A k‖ ≤ K
   exact (norm_tsum_le_tsum_norm hn).trans (by simpa only [norm_mul, norm_mode, one_mul] using hsums)
 
-/-- The actual scalar endpoint under exactly 2p joint source derivatives. -/
 open NavierStokes.JetBounds in
+/-- The actual scalar endpoint under exactly 2p joint source derivatives. -/
 theorem totalIntegral_endpoint_zero_finite (d : Direction) {a b : ℝ}
     (hab : a ≤ b) (p : ℕ) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ParametricTorusInverse.Source),
@@ -242,8 +242,9 @@ theorem totalIntegral_endpoint_zero_finite (d : Direction) {a b : ℝ}
     have hmom : MomentBudget (r+1) f a b B := by
       rw [hre]
       exact ProofAudit.EndpointFiniteMixed.momentBudget_of_finiteJets_finite _ hf hp hC h
-    have hf2 : ContDiff ℝ 2 f :=
+    have hf2nat : ContDiff ℝ ((2 : ℕ) : ℕ∞) f :=
       hf.of_le (by exact_mod_cast (show 2 ≤ 2 * (p + 1) by omega))
+    have hf2 : ContDiff ℝ 2 f := by simpa using hf2nat
     have hreg : ContDiff ℝ ((r + 1 : ℕ) : ℕ∞) f := by
       rw [hre]
       exact hf
