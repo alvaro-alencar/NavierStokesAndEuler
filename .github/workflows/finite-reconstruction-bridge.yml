@@ -40,7 +40,7 @@ jobs:
           import re
           from pathlib import Path
           log = Path('finite-reconstruction-bridge.log').read_text()
-          expected = set(["ProofAudit.FiniteReconstructionBridge.absolute_coeff_sum_le","ProofAudit.FiniteReconstructionBridge.coefficient_norm_summable_finite","ProofAudit.FiniteReconstructionBridge.translatedTerm_integral_norm_summable_finite","ProofAudit.FiniteReconstructionBridge.torusSeries_coefficient_of_norm_summable","ProofAudit.FiniteReconstructionBridge.series_coefficient_of_norm_summable","ProofAudit.FiniteReconstructionBridge.translatedTerm_sum_finite"])
+          expected = set(["ProofAudit.FiniteReconstructionBridge.absolute_coeff_sum_le","ProofAudit.FiniteReconstructionBridge.coefficient_norm_summable_finite","ProofAudit.FiniteReconstructionBridge.translatedTerm_integral_norm_summable_finite","ProofAudit.FiniteReconstructionBridge.torusSeries_coefficient_of_norm_summable","ProofAudit.FiniteReconstructionBridge.series_coefficient_of_norm_summable","ProofAudit.FiniteReconstructionBridge.translatedTerm_sum_finite","ProofAudit.FiniteReconstructionBridge.translatedTerm_continuous_finite","ProofAudit.FiniteReconstructionBridge.totalIntegral_eq_tsum_translatedTerm_finite","ProofAudit.FiniteReconstructionBridge.oscIntegral_coeff_summable_norm_finite","ProofAudit.FiniteReconstructionBridge.totalIntegral_norm_le_of_finite_osc_sums_finite","ProofAudit.FiniteReconstructionBridge.totalIntegral_endpoint_zero_finite"])
           seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
                   for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
           assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
