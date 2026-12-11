@@ -370,3 +370,175 @@ end ProofAudit.EndpointFinitePlane
 #print axioms ProofAudit.EndpointFinitePlane.first_frequency_moment_le_jet_finite
 #print axioms ProofAudit.EndpointFinitePlane.coefficient_weighted_square_le_finite
 #print axioms ProofAudit.EndpointFinitePlane.coefficient_square_moment_bound_finite
+
+namespace ProofAudit.EndpointFiniteMixed
+open NavierStokes NavierStokes.TorusInverse NavierStokes.JetBounds
+open ProofAudit.EndpointScalar ProofAudit.EndpointFiniteScalar
+open ProofAudit.EndpointFinitePlane
+open SmoothFamilyTorusInverse
+open Set Function
+open scoped ContDiff Interval BigOperators
+
+section Directional
+variable {E F : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The fixed directional derivative consumes precisely one order. -/
+theorem norm_jet_partial_finite {f : E → F} (v : E) (n : ℕ)
+    (hf : ContDiff ℝ ((n : ℕ∞) + 1) f) (z : E) :
+    ‖iteratedFDeriv ℝ n (fun x => fderiv ℝ f x v) z‖ ≤
+      ‖v‖ * ‖iteratedFDeriv ℝ (n + 1) f z‖ := by
+  have hd : ContDiff ℝ (n : ℕ∞) (fderiv ℝ f) := hf.fderiv_right (by simp)
+  simpa only [norm_iteratedFDeriv_fderiv] using
+    (norm_iteratedFDeriv_clm_apply_const hd.contDiffAt
+      (by simp : (n : WithTop ℕ∞) ≤ (n : ℕ∞)) (c := v) (x := z))
+
+theorem repeatPartial_contDiff_finite {f : E → F} (v : E) (q n : ℕ)
+    (hf : ContDiff ℝ ((n + q : ℕ) : ℕ∞) f) :
+    ContDiff ℝ (n : ℕ∞) (repeatPartial v q f) := by
+  induction q generalizing f with
+  | zero => simpa [repeatPartial] using hf
+  | succ q ih =>
+    have hp : ContDiff ℝ ((n + q : ℕ) : ℕ∞) (fun x => fderiv ℝ f x v) :=
+      (ContinuousLinearMap.apply ℝ F v).contDiff.comp
+        (hf.fderiv_right (by simp [Nat.add_assoc, add_assoc]))
+    rw [repeatPartial, Function.iterate_succ_apply]
+    exact ih hp
+
+theorem norm_repeatPartial_finite {f : E → F} (v : E) (n : ℕ)
+    (hf : ContDiff ℝ (n : ℕ∞) f) (z : E) :
+    ‖repeatPartial v n f z‖ ≤ ‖v‖ ^ n * ‖iteratedFDeriv ℝ n f z‖ := by
+  induction n generalizing f with
+  | zero => simp [repeatPartial]
+  | succ n ih =>
+    rw [repeatPartial, Function.iterate_succ_apply]
+    have hf' : ContDiff ℝ ((n : ℕ∞) + 1) f := by simpa using hf
+    have hp : ContDiff ℝ (n : ℕ∞) (fun x => fderiv ℝ f x v) :=
+      (ContinuousLinearMap.apply ℝ F v).contDiff.comp (hf'.fderiv_right (by simp))
+    calc
+      _ ≤ ‖v‖ ^ n * ‖iteratedFDeriv ℝ n (fun x => fderiv ℝ f x v) z‖ := ih hp
+      _ ≤ ‖v‖ ^ n * (‖v‖ * ‖iteratedFDeriv ℝ (n + 1) f z‖) :=
+        mul_le_mul_of_nonneg_left (norm_jet_partial_finite v n hf' z) (by positivity)
+      _ = _ := by rw [pow_succ]; ring
+end Directional
+
+section Slices
+variable {P : Type} [NormedAddCommGroup P] [NormedSpace ℝ P]
+
+theorem slice_torusXJet_finite {f : Source P} (n : ℕ)
+    (hf : ContDiff ℝ (n : ℕ∞) f) (p : P) :
+    slice (torusXJet n f) p = SmoothFourierData.xJet n (slice f p) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have hprev : ContDiff ℝ (n : ℕ∞) f := hf.of_le (by exact_mod_cast Nat.le_succ n)
+    have hnext : ContDiff ℝ 1 (torusXJet n f) :=
+      repeatPartial_contDiff_finite (0, (1, 0)) n 1
+        (by simpa [Nat.add_comm, add_comm] using hf)
+    rw [torusXJet, Function.iterate_succ_apply', SmoothFourierData.xJet_succ, ← ih hprev]
+    funext Y
+    have hd : HasFDerivAt (slice (torusXJet n f) p)
+        ((fderiv ℝ (torusXJet n f) (p, Y)).comp
+          (ContinuousLinearMap.inr ℝ P Plane)) Y :=
+      ((hnext.differentiable (by simp)) (p, Y)).hasFDerivAt.comp Y
+        ((hasFDerivAt_const p Y).prodMk (hasFDerivAt_id Y))
+    exact (congrArg (fun L : Plane →L[ℝ] ℂ => L (1, 0)) hd.fderiv).symm
+
+theorem norm_torusXJet_le_finite {f : Source P} (n : ℕ)
+    (hf : ContDiff ℝ (n : ℕ∞) f) (z : Point P) :
+    ‖torusXJet n f z‖ ≤ ‖iteratedFDeriv ℝ n f z‖ := by
+  have hn : ‖((0 : P), ((1 : ℝ), (0 : ℝ)))‖ = 1 := by simp [Prod.norm_def]
+  have h := norm_repeatPartial_finite (0, (1, 0)) n hf z
+  simp only [hn, one_pow, one_mul] at h
+  exact h
+
+theorem slice_square_moment_all_finite {f : Source P} (r : ℕ)
+    (hf : ContDiff ℝ (r : ℕ∞) f) (hp : Periodic f)
+    {S : Set P} {C : ℝ} (h : JetBound f S r C)
+    (p : P) (hps : p ∈ S) (s : Finset Frequency) :
+    ∑ k ∈ s, (weight k ^ r * ‖coefficient f p k‖) ^ 2 ≤
+      (2 * (3 : ℝ) ^ r * C) ^ 2 := by
+  have hslice : ContDiff ℝ (r : ℕ∞) (slice f p) :=
+    hf.comp (contDiff_const.prodMk contDiff_id)
+  have hswap : ContDiff ℝ (r : ℕ∞) (swapTorus f) :=
+    hf.comp (contDiff_fst.prodMk (contDiff_snd.snd.prodMk contDiff_snd.fst))
+  refine coefficient_square_moment_bound_finite r hslice (hp p) ?_ ?_ ?_ s
+  · intro x hx y hy
+    simpa only [slice, norm_iteratedFDeriv_zero] using h 0 (Nat.zero_le r) p hps (x, y)
+  · intro x hx y hy
+    rw [← slice_torusXJet_finite r hf p]
+    exact (norm_torusXJet_le_finite r hf (p, (x, y))).trans
+      (h r le_rfl p hps (x, y))
+  · intro x hx y hy
+    change ‖SmoothFourierData.xJet r (slice (swapTorus f) p) (x, y)‖ ≤ C
+    rw [← slice_torusXJet_finite r hswap p]
+    apply (norm_torusXJet_le_finite r hswap (p, (x, y))).trans
+    rw [norm_jet_swapTorus]
+    exact h r le_rfl p hps (y, x)
+end Slices
+
+theorem parameterJet_finiteJets_finite {f : ParametricTorusInverse.Source}
+    (q r : ℕ) (hf : ContDiff ℝ ((r + q : ℕ) : ℕ∞) f)
+    {A : Set (ℝ × Plane)} {C : ℝ}
+    (h : FiniteJetBound (r + q) f A C) :
+    FiniteJetBound r (ParametricTorusInverse.parameterJet q f) A C := by
+  induction q generalizing r with
+  | zero => simpa [ParametricTorusInverse.parameterJet] using h
+  | succ q ih =>
+    have hh : FiniteJetBound (r + 1 + q) f A C := h.of_le (by omega)
+    have hreg : ContDiff ℝ ((r + 1 + q : ℕ) : ℕ∞) f := by
+      rw [show r + 1 + q = r + (q + 1) by omega]
+      exact hf
+    have hprev := ih (r + 1) hreg hh
+    have hjet := parameterJet_contDiff_finite q (r + 1) hreg
+    have he : ParametricTorusInverse.parameterJet (q + 1) f =
+        ParametricTorusInverse.parameterPartial (ParametricTorusInverse.parameterJet q f) :=
+      Function.iterate_succ_apply' ParametricTorusInverse.parameterPartial q f
+    rw [he]
+    intro k hk z hz
+    have hsmall : ContDiff ℝ ((k + 1 : ℕ) : ℕ∞)
+        (ParametricTorusInverse.parameterJet q f) :=
+      hjet.of_le (by exact_mod_cast (show k + 1 ≤ r + 1 by omega))
+    have hn := norm_jet_partial_finite ((1 : ℝ), (0 : Plane)) k
+      (by simpa using hsmall) z
+    have hu : ‖((1 : ℝ), (0 : Plane))‖ = 1 := by simp
+    rw [hu, one_mul] at hn
+    exact hn.trans (hprev (k + 1) (by omega) z hz)
+
+/-- Finite joint jets supply the original mixed moment budget, without
+assuming one additional derivative or any separate Fourier moment bound. -/
+theorem momentBudget_of_finiteJets_finite {f : ParametricTorusInverse.Source}
+    (n : ℕ) (hf : ContDiff ℝ (n : ℕ∞) f) (hp : ParametricTorusInverse.Periodic f)
+    {a b C : ℝ} (hC : 0 ≤ C)
+    (h : FiniteJetBound n f (Prod.fst ⁻¹' Icc a b) C) :
+    MomentBudget n f a b (2 * (3 : ℝ) ^ n * C) := by
+  intro q r hqr t ht s
+  have hreg : ContDiff ℝ ((r + q : ℕ) : ℕ∞) f :=
+    hf.of_le (by exact_mod_cast (show r + q ≤ n by omega))
+  have hrad : FiniteJetBound r (ParametricTorusInverse.parameterJet q f)
+      (Prod.fst ⁻¹' Icc a b) C :=
+    parameterJet_finiteJets_finite q r hreg (h.of_le (by omega))
+  have hjet : SmoothFamilyTorusInverse.JetBound
+      (ParametricTorusInverse.parameterJet q f) (Icc a b) r C := by
+    intro i hi p hp Y
+    exact hrad i hi (p, Y) hp
+  have hh := slice_square_moment_all_finite (P := ℝ) r
+    (parameterJet_contDiff_finite q r hreg)
+    (ParametricTorusInverse.parameterJet_periodic hp q) hjet t ht s
+  have he : (2 * (3 : ℝ) ^ r * C) ≤ 2 * (3 : ℝ) ^ n * C := by
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_left
+        (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 3) (show r ≤ n by omega))
+        (by norm_num : (0 : ℝ) ≤ 2)) hC
+  exact hh.trans (pow_le_pow_left₀ (by positivity) he 2)
+
+end ProofAudit.EndpointFiniteMixed
+
+#print axioms ProofAudit.EndpointFiniteMixed.norm_jet_partial_finite
+#print axioms ProofAudit.EndpointFiniteMixed.repeatPartial_contDiff_finite
+#print axioms ProofAudit.EndpointFiniteMixed.norm_repeatPartial_finite
+#print axioms ProofAudit.EndpointFiniteMixed.slice_torusXJet_finite
+#print axioms ProofAudit.EndpointFiniteMixed.norm_torusXJet_le_finite
+#print axioms ProofAudit.EndpointFiniteMixed.slice_square_moment_all_finite
+#print axioms ProofAudit.EndpointFiniteMixed.parameterJet_finiteJets_finite
+#print axioms ProofAudit.EndpointFiniteMixed.momentBudget_of_finiteJets_finite
