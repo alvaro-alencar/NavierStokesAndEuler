@@ -26,7 +26,7 @@ theorem compactAlias_bandJets_endpoint {coord a b d α κ B : ℝ} (U : SlowRegi
     (ε L M : ℕ → ℝ) (hε : ∀ n, 0 < ε n) (hεone : ∀ n, ε n ≤ 1) (hL : ∀ n, 1 ≤ L n)
     (hB : 0 ≤ B) (q : ℕ) (hM : ∀ n, M n ≠ 0)
     (hfreq : ∀ n, |M n|⁻¹ ≤ B * ε n ^ κ * L n ^ q)
-    {f : ℕ → Point Plane → ℝ}
+    {f : ℕ → GaugeAliasDecay.Point TorusInverse.Plane → ℝ}
     (hf : ∀ n, ContDiffOn ℝ ∞ (f n) (PhysicalMeanDomain.slowDomain U.carrier))
     (hs : ∀ n, SupportedGauge a b (qLength coord) U.carrier (f n))
     (hp : ∀ n, PhysicalMeanDomain.PeriodicOn U.carrier (f n))
@@ -67,7 +67,7 @@ theorem localBandJets_compactAlias_endpoint_gain {coord a b d α κ B : ℝ} (U 
     (ε L M : ℕ → ℝ) (hε : ∀ n, 0 < ε n) (hεone : ∀ n, ε n ≤ 1) (hL : ∀ n, 1 ≤ L n)
     (hκ : 0 < κ) (hB : 0 ≤ B) (q : ℕ) (hM : ∀ n, M n ≠ 0)
     (hfreq : ∀ n, |M n|⁻¹ ≤ B * ε n ^ κ * L n ^ q)
-    {f : ℕ → Point Plane → ℝ}
+    {f : ℕ → GaugeAliasDecay.Point TorusInverse.Plane → ℝ}
     (hf : ∀ n, ContDiffOn ℝ ∞ (f n) (PhysicalMeanDomain.slowDomain U.carrier))
     (hs : ∀ n, SupportedGauge a b (qLength coord) U.carrier (f n))
     (hp : ∀ n, PhysicalMeanDomain.PeriodicOn U.carrier (f n))
