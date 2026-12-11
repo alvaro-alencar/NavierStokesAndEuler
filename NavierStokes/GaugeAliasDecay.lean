@@ -1,4 +1,5 @@
 import NavierStokes.GaugeMomentBalances
+import NavierStokes.Endpoint.Fiber
 
 /-!
 # Arbitrary decay of the actual moving-gauge compactification alias
@@ -287,6 +288,29 @@ theorem real_totalIntegral_finiteJets_fiber_of_mass_zero_sharp (d : Direction) {
     (hb f hf hp C hC s hsource) M hM j hj z hz
   simpa only [mul_assoc] using hh
 
+/-- Endpoint budget for the actual physical consumer, reusing the certified fiber proof. -/
+theorem real_totalIntegral_endpoint_fiber_of_mass_zero (d : Direction) {a b : ℝ}
+    (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f → SourcePeriodic f →
+      (∀ s, (∫ R in a..b, sourceMean f (R, s)) = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 2 * p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨A, hA, ha⟩ := NavierStokes.Endpoint.Fiber.real_totalIntegral_endpoint_fiber (S := S) d hab m p
+  obtain ⟨B, hB, hb⟩ := realCenterSource_finiteJets_fiber_zero (S := S) a b (m + 2 * p)
+  refine ⟨A * B, mul_nonneg hA hB, ?_⟩
+  intro f hf hp hm hs C hC s hsource M hM j hj z hz
+  have he : TransportPrimitive.totalIntegral M ((0 : S), vector d) f =
+      TransportPrimitive.totalIntegral M ((0 : S), vector d) (realCenterSource f) :=
+    funext fun x => (totalIntegral_realCenterSource hf hp hs hm x).symm
+  rw [he]
+  have hh := ha (realCenterSource f) (realCenterSource_smooth hf hp) (realCenterSource_periodic hp)
+    (realCenterSource_zeroMean hf hp) (realCenterSource_supported hs) (B * C) (mul_nonneg hB hC) s
+    (hb f hf hp C hC s hsource) M hM j hj z hz
+  simpa only [mul_assoc] using hh
+
 /-- Compatibility at the previous derivative budget. -/
 theorem real_totalIntegral_finiteJets_fiber_of_mass_zero_loss_three (d : Direction) {a b : ℝ}
     (hab : a ≤ b) (m p : ℕ) :
@@ -375,6 +399,43 @@ theorem physicalTotal_finiteJets_fiber_sharp (direction : Direction) {c e d : �
       (RadialPullback.powerChart d c) z) hzs) j hj
   exact hh.trans_eq (by ring)
 
+/-- Endpoint budget for the actual physical consumer, reusing the certified fiber proof. -/
+theorem physicalTotal_endpoint_fiber (direction : Direction) {c e d : ℝ}
+    (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ∞ f →
+      RadialAlias.RadiallySupported c e f → SourcePeriodic f →
+      (∀ s, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A → ∀ s : S,
+      (∀ j ≤ m + 2 * p, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (s, Y))‖ ≤ A) →
+      ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.1 ∈ Icc rlo rhi → z.2.1 = s → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p := by
+  obtain ⟨KN, hKN, hbN⟩ := VariableGaugeMean.normalizeSource_unweighted_fiber (S := S)
+    hc hce hd (m + 2 * p)
+  obtain ⟨KT, hKT, hbT⟩ := real_totalIntegral_endpoint_fiber_of_mass_zero (S := S) direction
+    (Real.rpow_le_rpow hc.le hce.le hd.le) m p
+  obtain ⟨KP, hKP, hbP⟩ := RadialPullback.radial_comp_finiteJets_uniform
+    (E := S × Plane) (V := ℝ) rlo rhi (RadialPullback.powerChart_contDiff hc d) m
+  refine ⟨KP * KT * KN, mul_nonneg (mul_nonneg hKP hKT) hKN, ?_⟩
+  intro f hf hs hp hm A hA s hin M hM z hz hzs j hj
+  have hN := RadialPullback.normalizeSource_contDiff hc hd hf
+  have hsN := RadialPullback.normalizeSource_supported hc hce hd hs
+  have hpN := TemporalMeanUpdate.normalizeSource_periodic d c hp
+  have hmN (t : S) : (∫ u in (c ^ d)..(e ^ d),
+      sourceMean (RadialPullback.normalizeSource d c f) (u, t)) = 0 := by
+    rw [normalizeSource_mean_integral hc hce hd hf hs, hm]
+  have hbound : FiniteJetBound (m + 2 * p) (RadialPullback.normalizeSource d c f)
+      (fiberShell (c ^ d) (e ^ d) s) (KN * A) := by
+    intro k hk w hw
+    exact hbN f hf hs A hA s hin w hw.2 k hk
+  have htot := hbT _ hN hpN hmN hsN (KN * A) (mul_nonneg hKN hA) s hbound M hM
+  have hA' : 0 ≤ KT * (KN * A) * (|M|⁻¹) ^ p := by positivity
+  have hh := hbP (TransportPrimitive.totalIntegral M ((0 : S), vector direction)
+    (RadialPullback.normalizeSource d c f)) (TransportPrimitive.totalIntegral_contDiff hN hsN)
+    z hz _ hA' (fun k hk => htot k hk (RadialPullback.liftChart
+      (RadialPullback.powerChart d c) z) hzs) j hj
+  exact hh.trans_eq (by ring)
+
 /-- Compatibility at the previous derivative budget. -/
 theorem physicalTotal_finiteJets_fiber_loss_three (direction : Direction) {c e d : ℝ}
     (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
@@ -429,6 +490,36 @@ theorem physicalTotal_finiteJets_local_sharp (direction : Direction) {c e d : �
         ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
           K * A * (|M|⁻¹) ^ p := by
   obtain ⟨K, hK, hb⟩ := physicalTotal_finiteJets_fiber_sharp (S := S) direction hc hce hd rlo rhi m p
+  refine ⟨K, hK, ?_⟩
+  intro U hU f hf hs hp hm A hA M hM z hz hR hin j hj
+  obtain ⟨χ, _, hχs, hχf, he⟩ := PhysicalMeanDomain.exists_fiber_localization hU hz hf
+  have hχsup := PhysicalMeanDomain.localize_supported hχs hs
+  have hχper := PhysicalMeanDomain.localize_periodic hχs hp
+  have hχmass (s : S) : PressureStream.pressureMass (PhysicalMeanDomain.localize χ f) s = 0 := by
+    rw [pressureMass_localize]
+    by_cases hc : χ s = 0
+    · rw [hc, zero_mul]
+    · rw [hm s (hχs (subset_tsupport χ hc)), mul_zero]
+  have hbound := hb (PhysicalMeanDomain.localize χ f) hχf hχsup hχper hχmass A hA z.2.1
+    (fun k hk R hR Y => by rw [he.jet_eq k R Y]; exact hin k hk R hR Y)
+    M hM z hR rfl j hj
+  rw [((VariableGaugeMean.physicalTotal_fiberLocal d c M (vector direction)).germ he).jet_eq
+    j z.1 z.2.2] at hbound
+  exact hbound
+
+/-- Endpoint budget for the actual physical consumer, reusing the certified fiber proof. -/
+theorem physicalTotal_endpoint_local (direction : Direction) {c e d : ℝ}
+    (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (U : Set S), IsOpen U → ∀ (f : Point S → ℝ),
+      ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U) →
+      PhysicalMeanDomain.SupportedOn c e U f → PhysicalMeanDomain.PeriodicOn U f →
+      (∀ s ∈ U, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A →
+      ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.2.1 ∈ U → z.1 ∈ Icc rlo rhi →
+      (∀ j ≤ m + 2 * p, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p := by
+  obtain ⟨K, hK, hb⟩ := physicalTotal_endpoint_fiber (S := S) direction hc hce hd rlo rhi m p
   refine ⟨K, hK, ?_⟩
   intro U hU f hf hs hp hm A hA M hM z hz hR hin j hj
   obtain ⟨χ, _, hχs, hχf, he⟩ := PhysicalMeanDomain.exists_fiber_localization hU hz hf
@@ -533,6 +624,52 @@ theorem compactAlias_finiteJets_local_sharp {coord a b d : ℝ} (U : SlowRegion 
       (compactAlias_q_contDiffOn U ha hab hd M (vector direction) hf hs) hAfixed hz hr j, norm_zero]
     positivity
 
+/-- Endpoint budget for the actual physical consumer, reusing the certified fiber proof. -/
+theorem compactAlias_endpoint_local {coord a b d : ℝ} (U : SlowRegion coord)
+    (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point TorusInverse.Plane → ℝ),
+      ContDiffOn ℝ ∞ f (PhysicalMeanDomain.slowDomain U.carrier) →
+      SupportedGauge a b (qLength coord) U.carrier f → PhysicalMeanDomain.PeriodicOn U.carrier f →
+      (∀ s ∈ U.carrier, PressureStream.pressureMass f s = 0) →
+      ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 → ∀ z : GaugeAliasDecay.Point TorusInverse.Plane, z.2.1 ∈ U.carrier →
+      (∀ j ≤ m + 2 * p, ∀ R : ℝ, ∀ Y : TorusInverse.Plane,
+        ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (compactAlias d a b M (qLength coord) (vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p := by
+  obtain ⟨c, e, _, hc, hce, _, hl, hleft, hright, _⟩ := qLength_reference_bounds U ha hab
+  obtain ⟨K, hK, hbK⟩ := physicalTotal_endpoint_local (S := TorusInverse.Plane) direction hc hce hd c e m p
+  let V : Set (GaugeAliasDecay.Point TorusInverse.Plane) := {z | z.2.1 ∈ U.carrier ∧ z.1 ∈ Icc c e}
+  obtain ⟨B, hB, hbB⟩ := cutoffRadialDerivative_q_finiteJets U.coord_pos U.coord_lt_one U.qlo_pos
+    ha d b (V := V) (fun z hz => U.time_pos z.2.1 hz.1) (fun z hz => U.q_mem z.2.1 hz.1)
+    (fun _ hz => hz.2) m
+  have hC := cutoffRadialDerivative_contDiffOn ha d b
+    ((qLength_contDiffOn U.coord_pos U.coord_lt_one).mono (fun s hs => U.time_pos s hs)) hl
+  refine ⟨(2 : ℝ) ^ m * B * K, by positivity, ?_⟩
+  intro f hf hs hp hm A hA M hM z hz hin j hj
+  have hfixed : PhysicalMeanDomain.SupportedOn c e U.carrier f := fun x hx hn =>
+    ⟨(hleft _ hx).trans (hs x hx hn).1, (hs x hx hn).2.trans (hright _ hx)⟩
+  have hAfixed : PhysicalMeanDomain.SupportedOn c e U.carrier
+      (compactAlias d a b M (qLength coord) (vector direction) f) := fun x hx hn =>
+    ⟨(hleft _ hx).trans (compactAlias_q_supportedGauge U ha hab hd M (vector direction) f x hx hn).1,
+      (compactAlias_q_supportedGauge U ha hab hd M (vector direction) f x hx hn).2.trans (hright _ hx)⟩
+  by_cases hr : z.1 ∈ Ioo c e
+  · have hJ := physicalTotal_contDiffOn (M := M) hc hce hd (vector direction) U.isOpen hf hfixed
+    have he : compactAlias d a b M (qLength coord) (vector direction) f =ᶠ[𝓝 z]
+        (fun x => cutoffRadialDerivative d a b (qLength coord) x *
+          PressureStream.physicalTotal d c M ((0 : TorusInverse.Plane), vector direction) f x) := by
+      filter_upwards [(PhysicalMeanDomain.slowDomain_open U.isOpen).mem_nhds hz] with x hx
+      exact compactAlias_reference hc ha hab hd (qLength coord) (vector direction) hl hleft hs x hx
+    rw [MeanRankUpdate.iteratedFDeriv_congr_germ he j]
+    have hh := product_jet_bound (PhysicalMeanDomain.slowDomain_open U.isOpen) hC hJ hz hj hB
+      (show 0 ≤ K * A * (|M|⁻¹) ^ p by positivity)
+      (fun i hi => hbB i hi z ⟨hz, hr.1.le, hr.2.le⟩)
+      (fun i hi => hbK U.carrier U.isOpen f hf hfixed hp hm A hA M hM z hz
+        ⟨hr.1.le, hr.2.le⟩ (fun k hk R _ Y => hin k hk R Y) i hi)
+    exact hh.trans_eq (by ring)
+  · rw [PhysicalMeanDomain.jet_zero_outside U.isOpen
+      (compactAlias_q_contDiffOn U ha hab hd M (vector direction) hf hs) hAfixed hz hr j, norm_zero]
+    positivity
+
 /-- Compatibility at the previous derivative budget. -/
 theorem compactAlias_finiteJets_local_loss_three {coord a b d : ℝ} (U : SlowRegion coord)
     (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
@@ -585,8 +722,8 @@ theorem localBandJets_compactAlias_gain {coord a b d α κ B : ℝ} (U : SlowReg
     have hh := (div_lt_iff₀ hκ).mp hpnat
     nlinarith
   intro m
-  obtain ⟨K, hK, hbK⟩ := compactAlias_finiteJets_local_sharp U ha hab hd direction m p
-  obtain ⟨C, hC, k, hbC⟩ := hsource (m + 2 * p + min p 1)
+  obtain ⟨K, hK, hbK⟩ := compactAlias_endpoint_local U ha hab hd direction m p
+  obtain ⟨C, hC, k, hbC⟩ := hsource (m + 2 * p)
   refine ⟨K * C * B ^ p, by positivity, k + q * p, ?_⟩
   intro n z hz j hj
   have hA : 0 ≤ C * ε n ^ α * L n ^ k :=

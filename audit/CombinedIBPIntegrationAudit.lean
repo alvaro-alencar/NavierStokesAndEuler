@@ -53,3 +53,7 @@ import NavierStokes.ComparatorSolution
 #print axioms NavierStokes.GaugeAliasDecay.compactAlias_finiteJets_local_loss_three
 #print axioms NavierStokes.Comparator.navier_stokes_breakdown_R3
 #print axioms NavierStokes.Comparator.navier_stokes_breakdown_periodic
+#print axioms NavierStokes.GaugeAliasDecay.real_totalIntegral_endpoint_fiber_of_mass_zero
+#print axioms NavierStokes.GaugeAliasDecay.physicalTotal_endpoint_fiber
+#print axioms NavierStokes.GaugeAliasDecay.physicalTotal_endpoint_local
+#print axioms NavierStokes.GaugeAliasDecay.compactAlias_endpoint_local
