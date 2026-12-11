@@ -332,9 +332,12 @@ theorem coefficient_square_moment_bound_finite {f : Plane → ℂ}
   have h1 := plane_coefficient_square_sum_le (xJet_contDiff_finite q 0 (f := f) (by simpa using hf)).continuous
     (xJet_periodic hp q) hfirst s
   let e : Frequency ↪ Frequency := (Equiv.prodComm ℤ ℤ).toEmbedding
+  have hswap : ContDiff ℝ (q : ℕ∞) (swapFunction f) :=
+    hf.comp (contDiff_snd.prodMk contDiff_fst)
   have h2' := plane_coefficient_square_sum_le
-    (xJet_contDiff_finite q 0 (f := swapFunction f) (by simpa using
-      (hf.comp (contDiff_snd.prodMk contDiff_fst) : ContDiff ℝ (q : ℕ∞) (swapFunction f)))).continuous
+    (xJet_contDiff_finite q 0 (f := swapFunction f) (by
+      rw [Nat.zero_add]
+      exact hswap)).continuous
     (xJet_periodic (swapFunction_periodic hp) q) hsecond (s.map e)
   have h2 : ∑ k ∈ s, ‖coefficient (xJet q (swapFunction f)) (k.2, k.1)‖ ^ 2 ≤ C ^ 2 := by
     rw [Finset.sum_map] at h2'
