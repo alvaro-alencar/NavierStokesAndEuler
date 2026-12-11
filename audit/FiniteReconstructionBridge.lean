@@ -59,6 +59,7 @@ theorem translatedTerm_integral_norm_summable_finite (d : Direction) (M : ℝ)
   apply summable_of_sum_le
     (c := (Real.sqrt (∑' k : Frequency, (weight k ^ 4)⁻¹) * B) * (b - a))
   · intro k
+    change 0 ≤ ∫ t in a..b, ‖translatedTerm d M f z k t‖
     rw [intervalIntegral.integral_of_le hab]
     exact integral_nonneg (fun t => norm_nonneg _)
   · intro s
