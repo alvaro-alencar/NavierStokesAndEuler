@@ -98,6 +98,92 @@ theorem coefficient_oscIntegral_norm_le_finite (d : Direction) (k : Frequency) (
   rw [← norm_inv, oscillatory_slope_inv_norm] at h
   exact h
 
+
+/-- A single partial derivative consumes exactly one order. -/
+theorem parameterPartial_finite {f : ParametricTorusInverse.Source} (n : ℕ)
+    (hf : ContDiff ℝ ((n : ℕ∞) + 1) f) :
+    ContDiff ℝ (n : ℕ∞) (parameterPartial f) := by
+  exact (hf.fderiv_right (by simp)).clm_apply contDiff_const
+
+theorem parameter_slice_hasDerivAt_one {f : Source} (hf : ContDiff ℝ 1 f)
+    (p : ℝ) (Y : Plane) :
+    HasDerivAt (fun q => f (q, Y)) (parameterPartial f (p, Y)) p := by
+  exact ((hf.differentiable (by simp)) (p, Y)).hasFDerivAt.comp_hasDerivAt p
+    ((hasDerivAt_id p).prodMk (hasDerivAt_const p Y))
+
+theorem integral_hasDerivAt_one {g g' : ℝ × ℝ → ℂ} (hg : ContDiff ℝ 1 g)
+    (hd : ∀ p u, HasDerivAt (fun q => g (q, u)) (g' (p, u)) p)
+    (a b p : ℝ) :
+    HasDerivAt (fun q => ∫ u in a..b, g (q, u)) (∫ u in a..b, g' (p, u)) p := by
+  have hh := (parameterIntegral_hasFDerivAt_one hg a b p).hasDerivAt
+  have hi : IntervalIntegrable (fun u => TransportPrimitive.parameterDerivative g (p, u))
+      volume a b :=
+    ((parameterDerivative_finite 0 (by simpa using hg)).continuous.comp
+      (continuous_const.prodMk continuous_id)).intervalIntegrable a b
+  rw [ContinuousLinearMap.intervalIntegral_apply hi (1 : ℝ)] at hh
+  convert! hh using 1
+  apply intervalIntegral.integral_congr
+  intro u hu
+  exact ((parameter_hasFDerivAt_one hg p u).hasDerivAt.unique (hd p u)).symm
+
+theorem coefficient_hasDerivAt_one {f : Source} (hf : ContDiff ℝ 1 f)
+    (k : Frequency) (p : ℝ) :
+    HasDerivAt (fun q => coefficient f q k) (coefficient (parameterPartial f) p k) p := by
+  let inner : ℝ × ℝ → ℂ := fun q => ∫ x in (0 : ℝ)..1, weightedSource k f (q, x)
+  let innerD : ℝ × ℝ → ℂ := fun q => ∫ x in (0 : ℝ)..1,
+    weightedSource k (parameterPartial f) (q, x)
+  have hi : ContDiff ℝ 1 inner :=
+    parameterIntegral_contDiff_finite 1 (weightedSource_finite 1 hf k) 0 1
+  have hd : ∀ q y, HasDerivAt (fun u => inner (u, y)) (innerD (q, y)) q := by
+    intro q y
+    have hy : ContDiff ℝ 1 (fun z : ℝ × ℝ => weightedSource k f ((z.1, y), z.2)) :=
+      ((weightedSource_finite 1 hf k).comp
+        ((contDiff_fst.prodMk contDiff_const).prodMk contDiff_snd))
+    exact integral_hasDerivAt_one
+      (g' := fun z : ℝ × ℝ => weightedSource k (parameterPartial f) ((z.1, y), z.2))
+      hy (fun u x => by
+        simpa only [weightedSource] using
+          (parameter_slice_hasDerivAt_one hf u (x, y)).const_mul
+            (SmoothFourierData.kernel k (x, y))) 0 1 q
+  have ho := integral_hasDerivAt_one hi hd 0 1 p
+  simpa only [coefficient, SmoothFourierData.coefficient_eq_doubleIntegral, slice,
+    inner, innerD, weightedSource] using ho
+
+/-- The actual q-fold radial jet commutes with the Fourier coefficient,
+under exactly q joint continuous derivatives. -/
+theorem iteratedDeriv_coefficient_finite (q : ℕ) :
+    ∀ {f : ParametricTorusInverse.Source}, ContDiff ℝ (q : ℕ∞) f →
+      ∀ k : Frequency, iteratedDeriv q (fun t => coefficient f t k) =
+        fun t => coefficient (parameterJet q f) t k := by
+  induction q with
+  | zero =>
+    intro f hf k
+    rfl
+  | succ q ih =>
+    intro f hf k
+    have hq : ContDiff ℝ (q : ℕ∞) (parameterPartial f) :=
+      parameterPartial_finite q (by simpa using hf)
+    have h1 : ContDiff ℝ 1 f := hf.of_le (by simp)
+    have he : deriv (fun t => coefficient f t k) =
+        fun t => coefficient (parameterPartial f) t k :=
+      funext fun t => (coefficient_hasDerivAt_one h1 k t).deriv
+    rw [iteratedDeriv_succ', he, ih hq k]
+    rfl
+
+/-- The finite-order coefficient estimate now involves the actual source jet,
+not an unidentified derivative of the scalar coefficient curve. -/
+theorem coefficient_oscIntegral_sourceJet_norm_le_finite (d : Direction) (k : Frequency) (M : ℝ)
+    {a b : ℝ} (hab : a ≤ b) {f : ParametricTorusInverse.Source}
+    (q : ℕ) (hf : ContDiff ℝ (q : ℕ∞) f)
+    (hs : RadialAlias.RadiallySupported a b f) (hk : k ≠ 0) (hM : M ≠ 0) :
+    ‖oscIntegral a b (omega * (M : ℂ) * (symbol d k : ℂ))
+      (fun t => coefficient f t k)‖ ≤
+      (‖omega⁻¹‖ * |M|⁻¹ * |symbol d k|⁻¹) ^ q *
+        ∫ t in a..b, ‖coefficient (parameterJet q f) t k‖ := by
+  have h := coefficient_oscIntegral_norm_le_finite d k M hab q hf hs hk hM
+  rw [iteratedDeriv_coefficient_finite q hf k] at h
+  exact h
+
 end ProofAudit.EndpointFiniteCoefficient
 
 #print axioms ProofAudit.EndpointFiniteCoefficient.parameterDerivative_finite
@@ -107,3 +193,9 @@ end ProofAudit.EndpointFiniteCoefficient
 #print axioms ProofAudit.EndpointFiniteCoefficient.weightedSource_finite
 #print axioms ProofAudit.EndpointFiniteCoefficient.coefficient_finite
 #print axioms ProofAudit.EndpointFiniteCoefficient.coefficient_oscIntegral_norm_le_finite
+#print axioms ProofAudit.EndpointFiniteCoefficient.parameterPartial_finite
+#print axioms ProofAudit.EndpointFiniteCoefficient.parameter_slice_hasDerivAt_one
+#print axioms ProofAudit.EndpointFiniteCoefficient.integral_hasDerivAt_one
+#print axioms ProofAudit.EndpointFiniteCoefficient.coefficient_hasDerivAt_one
+#print axioms ProofAudit.EndpointFiniteCoefficient.iteratedDeriv_coefficient_finite
+#print axioms ProofAudit.EndpointFiniteCoefficient.coefficient_oscIntegral_sourceJet_norm_le_finite
