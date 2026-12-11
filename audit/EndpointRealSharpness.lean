@@ -64,12 +64,12 @@ theorem complex_jet_le_projections {f : D → ℂ} (hf : ContDiff ℝ ∞ f)
   have hre : ‖(iteratedFDeriv ℝ j f z w).re‖ ≤
       ‖iteratedFDeriv ℝ j (fun x => Complex.reCLM (f x)) z‖ * ∏ i, ‖w i‖ := by
     have h := (iteratedFDeriv ℝ j (fun x => Complex.reCLM (f x)) z).le_opNorm w
-    rw [hr] at h
+    rw [hr] at h ⊢
     exact h
   have him : ‖(iteratedFDeriv ℝ j f z w).im‖ ≤
       ‖iteratedFDeriv ℝ j (fun x => Complex.imCLM (f x)) z‖ * ∏ i, ‖w i‖ := by
     have h := (iteratedFDeriv ℝ j (fun x => Complex.imCLM (f x)) z).le_opNorm w
-    rw [hi] at h
+    rw [hi] at h ⊢
     exact h
   calc
     _ ≤ |(iteratedFDeriv ℝ j f z w).re| + |(iteratedFDeriv ℝ j f z w).im| :=
