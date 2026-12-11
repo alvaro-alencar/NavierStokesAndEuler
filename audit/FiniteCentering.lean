@@ -140,8 +140,8 @@ theorem realCentered_zeroMean_continuous {f : P × Plane → ℝ} (hf : Continuo
     ∀ q, parameterMean (realCentered f) q = 0 := by
   intro q
   change FourierAlias.torusMean (fun Y => f (q,Y) - parameterMean f q) = 0
-  rw [FourierAlias.torusMean_sub (hf.comp (continuous_const.prodMk continuous_id))
-    continuous_const, FourierAlias.torusMean_const]
+  rw [FourierAlias.torusMean_sub (f := fun Y => f (q,Y)) (g := fun _ => parameterMean f q)
+    (hf.comp (continuous_const.prodMk continuous_id)) continuous_const, FourierAlias.torusMean_const]
   exact sub_self _
 end Centering
 
