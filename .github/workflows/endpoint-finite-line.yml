@@ -1,0 +1,59 @@
+name: Endpoint finite differentiability - scalar IBP
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointFiniteLine.lean'
+      - 'audit/EndpointOscillatory.lean'
+      - '.github/workflows/endpoint-finite-line.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  finite-line:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.ParametricTorusInverse
+      - name: Compile local dependencies and audit endpoint theorem
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean/audit
+          for m in EndpointOscillatory; do
+            lake env lean --root="$PWD" -DwarningAsError=true -o ".lake/build/lib/lean/audit/$m.olean" "audit/$m.lean"
+          done
+          lake env lean --root="$PWD" -DwarningAsError=true audit/EndpointFiniteLine.lean 2>&1 | tee endpoint-finite-line.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-finite-line.log').read_text()
+          expected = set(["ProofAudit.EndpointFiniteLine.iteratedDeriv_supported","ProofAudit.EndpointFiniteLine.oscIntegral_ibp_finite","ProofAudit.EndpointFiniteLine.oscIntegral_norm_le_finite"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-finite-line
+          path: endpoint-finite-line.log
+          if-no-files-found: ignore
