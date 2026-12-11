@@ -1,0 +1,65 @@
+name: Endpoint real sharpness theorem
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/EndpointRealSharpness.lean'
+      - 'audit/EndpointSharpness.lean'
+      - 'audit/EndpointResonance.lean'
+      - 'audit/EndpointResonantPhase.lean'
+      - 'audit/EndpointPell.lean'
+      - 'audit/EndpointPellScale.lean'
+      - '.github/workflows/endpoint-real-sharpness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-sharpness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.ParametricTorusInverse +NavierStokes.SmoothFamilyTorusInverse +NavierStokes.JetBounds +NavierStokes.UniformFourierAlias
+      - name: Strict real sharpness audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean/audit
+          lake env lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointResonance.olean audit/EndpointResonance.lean
+          lake env lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointResonantPhase.olean audit/EndpointResonantPhase.lean
+          lake env lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointPell.olean audit/EndpointPell.lean
+          lake env lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointPellScale.olean audit/EndpointPellScale.lean
+          lake env lean --root="$PWD" -DwarningAsError=true -o .lake/build/lib/lean/audit/EndpointSharpness.olean audit/EndpointSharpness.lean
+          lake env lean --root="$PWD" -DwarningAsError=true audit/EndpointRealSharpness.lean 2>&1 | tee endpoint-real-sharpness.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('endpoint-real-sharpness.log').read_text()
+          expected = set(["ProofAudit.EndpointRealSharpness.projection_jet_le","ProofAudit.EndpointRealSharpness.projection_supported","ProofAudit.EndpointRealSharpness.projection_zeroMean","ProofAudit.EndpointRealSharpness.totalIntegral_projection","ProofAudit.EndpointRealSharpness.complex_jet_le_projections","ProofAudit.EndpointRealSharpness.no_smaller_budget_real"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: endpoint-real-sharpness
+          path: endpoint-real-sharpness.log
+          if-no-files-found: ignore
