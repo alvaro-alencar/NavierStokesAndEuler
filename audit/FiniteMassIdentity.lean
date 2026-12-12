@@ -1,4 +1,5 @@
 import audit.FiniteRealFiberEndpoint
+import audit.FiniteCentering
 import audit.EndpointPhysical
 
 /-! Continuous integrated-mass identity for the actual transport integral.
@@ -12,6 +13,9 @@ run finishes, without dispatching a duplicate build. -/
 noncomputable section
 namespace ProofAudit.FiniteMassIdentity
 open NavierStokes NavierStokes.TorusInverse NavierStokes.UniformFourierAlias
+open NavierStokes.JetBounds
+open NavierStokes.GaugeAliasDecay (fiberShell)
+open ProofAudit.FiniteRealFiberEndpoint ProofAudit.FiniteCentering
 open ProofAudit.EndpointPhysical (translateAverage liftedAverage liftedAverage_eq_mean)
 open ProofAudit.EndpointFiniteCoefficient (parameterIntegral_contDiff_finite)
 open Set Filter Function MeasureTheory
@@ -76,9 +80,44 @@ theorem totalIntegral_realCenterSource_continuous {a b M : ℝ} {v : Plane}
       TransportPrimitive.totalIntegral M ((0 : S), v) f z := by
   rw [totalIntegral_realCenterSource_sub_mass_continuous hf hp hs, hm z.2.1, sub_zero]
 
+
+/-- The finite endpoint with vanishing integrated radial mean, rather than
+    pointwise zero torus mean. Centering costs at most a factor two and
+    does not consume any derivative orders. -/
+theorem real_totalIntegral_endpoint_fiber_of_mass_zero_finite (d : Direction) {a b : ℝ}
+    (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ),
+      ContDiff ℝ ((m + 2*p : ℕ) : ℕ∞) f → SourcePeriodic f →
+      (∀ s, (∫ U in a..b, sourceMean f (U, s)) = 0) →
+      RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 2*p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane), z.2.1 = s →
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p := by
+  obtain ⟨A, hA, ha⟩ := real_totalIntegral_endpoint_fiber_finite (S := S) d hab m p
+  refine ⟨A * 2, mul_nonneg hA (by norm_num), ?_⟩
+  intro f hf hp hm hs C hC s hsource M hM j hj z hz
+  have he : TransportPrimitive.totalIntegral M ((0 : S), vector d) f =
+      TransportPrimitive.totalIntegral M ((0 : S), vector d) (realCenterSource f) :=
+    funext fun x => (totalIntegral_realCenterSource_continuous hf.continuous hp hs hm x).symm
+  have hprod : Continuous (toProduct f) :=
+    hf.continuous.comp (LinearIsometryEquiv.prodAssoc ℝ ℝ S Plane).continuous
+  have hzero : ∀ q, sourceMean (realCenterSource f) q = 0 :=
+    realCentered_zeroMean_continuous hprod
+  rw [he]
+  have hh := ha (realCenterSource f) (realCenterSource_contDiff_finite (m + 2*p) hf hp)
+    (realCenterSource_periodic hp) hzero (realCenterSource_supported hs)
+    (2 * C) (mul_nonneg (by norm_num) hC) s
+    (realCenterSource_finiteJets_fiber_zero_finite a b (m + 2*p) hf hp C s hsource)
+    M hM j hj z hz
+  simpa only [mul_assoc] using hh
+
 end ProofAudit.FiniteMassIdentity
 
 #print axioms ProofAudit.FiniteMassIdentity.translateAverage_continuous
 #print axioms ProofAudit.FiniteMassIdentity.sourceMean_continuous
 #print axioms ProofAudit.FiniteMassIdentity.totalIntegral_realCenterSource_sub_mass_continuous
 #print axioms ProofAudit.FiniteMassIdentity.totalIntegral_realCenterSource_continuous
+
+#print axioms ProofAudit.FiniteMassIdentity.real_totalIntegral_endpoint_fiber_of_mass_zero_finite
