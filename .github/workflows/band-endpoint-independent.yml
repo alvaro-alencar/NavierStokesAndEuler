@@ -1,0 +1,80 @@
+name: Independent finite band consumer statement and kernel replay
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/BandEndpointConsumer.lean'
+      - 'audit/BandEndpointReference.lean.in'
+      - 'audit/stage_band_endpoint_independent.py'
+      - '.github/workflows/band-endpoint-independent.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-band-endpoint:
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [band]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: proof
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Zouuup/landrun
+          ref: 573aa723afb16bb1da2dbe24fc00df46cd0ad13b
+          path: landrun
+      - uses: actions/checkout@v4
+        with:
+          repository: ammkrn/nanoda_lib
+          ref: 7aa17cf6d5aca6a298db935f5a317076db2d1e25
+          path: nanoda
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 'stable'
+      - name: Build genuine Landrun sandbox
+        working-directory: landrun
+        run: go build -o landrun cmd/landrun/main.go
+      - name: Build independent Nanoda kernel
+        working-directory: nanoda
+        run: cargo build --release
+      - name: Stage frozen reference and separate solution without changing baseline
+        working-directory: proof
+        run: python3 audit/stage_band_endpoint_independent.py ${{ matrix.group }}
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proof
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+          use-github-cache: 'false'
+      - name: Build pinned Comparator and exporter (not the solution)
+        working-directory: proof
+        run: |
+          set -euo pipefail
+          lake build lean4export comparator
+          test -x .lake/packages/lean4export/.lake/build/bin/lean4export
+          test -x .lake/packages/Comparator/.lake/build/bin/comparator
+      - name: Check frozen finite band consumer statement and independently replay proofs
+        working-directory: proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$GITHUB_WORKSPACE/nanoda/target/release:$GITHUB_WORKSPACE/landrun:$PWD/.lake/packages/lean4export/.lake/build/bin:$PATH"
+          command -v landrun
+          command -v nanoda_bin
+          command -v lean4export
+          systemd-run --user --wait --pipe --property=RestrictAddressFamilies=~AF_UNIX --working-directory="$PWD" -E "PATH=$PATH" -- bash -c 'lake exe comparator audit/BandEndpointIndependent.json' 2>&1 | tee band-endpoint-independent.log
+      - name: Preserve independent audit log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: band-endpoint-independent-${{ matrix.group }}
+          path: proof/band-endpoint-independent.log
+          if-no-files-found: ignore
