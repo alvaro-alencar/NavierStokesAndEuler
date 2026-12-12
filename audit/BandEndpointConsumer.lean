@@ -16,14 +16,14 @@ theorem compactAlias_band_gain_finite {coord a b d α κ B β : ℝ} (U : SlowRe
     (hB : 0 ≤ B) (q m p : ℕ) (hM : ∀ n, M n ≠ 0)
     (hfreq : ∀ n, |M n|⁻¹ ≤ B * ε n ^ κ * L n ^ q)
     (horder : β ≤ α + κ * (p : ℝ))
-    {f : ℕ → Point Plane → ℝ}
+    {f : ℕ → GaugeAliasDecay.Point TorusInverse.Plane → ℝ}
     (hf : ∀ n, ContDiffOn ℝ ((m + 2 * p : ℕ) : ℕ∞) (f n) (PhysicalMeanDomain.slowDomain U.carrier))
     (hs : ∀ n, SupportedGauge a b (qLength coord) U.carrier (f n))
     (hp : ∀ n, PhysicalMeanDomain.PeriodicOn U.carrier (f n))
     (hm : ∀ n s, s ∈ U.carrier → PressureStream.pressureMass (f n) s = 0)
-    (hsource : ∃ C : ℝ, 0 ≤ C ∧ ∃ k : ℕ, ∀ (n : ℕ) (z : Point Plane), z.2.1 ∈ U.carrier → ∀ j ≤ m + 2 * p,
+    (hsource : ∃ C : ℝ, 0 ≤ C ∧ ∃ k : ℕ, ∀ (n : ℕ) (z : GaugeAliasDecay.Point TorusInverse.Plane), z.2.1 ∈ U.carrier → ∀ j ≤ m + 2 * p,
       ‖iteratedFDeriv ℝ j (f n) z‖ ≤ C * ε n ^ α * L n ^ k) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∃ k : ℕ, ∀ (n : ℕ) (z : Point Plane), z.2.1 ∈ U.carrier → ∀ j ≤ m,
+    ∃ C : ℝ, 0 ≤ C ∧ ∃ k : ℕ, ∀ (n : ℕ) (z : GaugeAliasDecay.Point TorusInverse.Plane), z.2.1 ∈ U.carrier → ∀ j ≤ m,
       ‖iteratedFDeriv ℝ j
         (compactAlias d a b (M n) (qLength coord) (vector direction) (f n)) z‖ ≤
           C * ε n ^ β * L n ^ k := by
