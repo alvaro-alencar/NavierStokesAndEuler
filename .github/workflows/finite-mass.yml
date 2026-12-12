@@ -1,0 +1,73 @@
+name: Finite integrated mass - strict audit
+on:
+  push:
+    branches: [research/endpoint-oscillatory-integral]
+    paths:
+      - 'audit/FiniteMassIdentity.lean'
+      - 'audit/FiniteCentering.lean'
+      - 'audit/EndpointPhysical.lean'
+      - 'audit/FiniteRealFiberEndpoint.lean'
+      - 'audit/FiniteFiberEndpoint.lean'
+      - 'audit/EndpointFiber.lean'
+      - 'audit/FiniteJointEndpoint.lean'
+      - 'audit/FiniteReconstructionBridge.lean'
+      - 'audit/EndpointJet.lean'
+      - 'audit/EndpointFiniteScalar.lean'
+      - 'audit/EndpointFiniteCoefficient.lean'
+      - 'audit/EndpointFiniteLine.lean'
+      - 'audit/EndpointReconstruction.lean'
+      - 'audit/EndpointOscillatory.lean'
+      - 'audit/EndpointScalar.lean'
+      - 'audit/EndpointDyadic.lean'
+      - '.github/workflows/finite-mass.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  finite-mass:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify unchanged original modules
+        run: git diff --exit-code 4b56cc183a0e4e1971463c4e5efa72dd42e498bc HEAD -- NavierStokes NavierStokes.lean ComparatorChallenges lakefile.toml lake-manifest.json lean-toolchain
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - name: Build actual dependencies
+        run: lake build +NavierStokes.TwoDerivative.TwoDerivativeBall +NavierStokes.ParametricTorusInverse +NavierStokes.SmoothFamilyTorusInverse +NavierStokes.JetBounds +NavierStokes.FourierAlias +NavierStokes.GaugeAliasDecay
+      - name: Compile local dependencies and audit endpoint theorem
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .lake/build/lib/lean/audit
+          for m in EndpointOscillatory EndpointDyadic EndpointScalar EndpointFiniteLine EndpointFiniteCoefficient EndpointFiniteScalar EndpointReconstruction EndpointJet FiniteReconstructionBridge FiniteJointEndpoint EndpointFiber FiniteFiberEndpoint FiniteRealFiberEndpoint EndpointPhysical FiniteCentering; do
+            lake env lean --root="$PWD" -DwarningAsError=true -o ".lake/build/lib/lean/audit/$m.olean" "audit/$m.lean"
+          done
+          lake env lean --root="$PWD" -DwarningAsError=true audit/FiniteMassIdentity.lean 2>&1 | tee finite-mass.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          log = Path('finite-mass.log').read_text()
+          expected = set(["ProofAudit.FiniteMassIdentity.translateAverage_continuous","ProofAudit.FiniteMassIdentity.sourceMean_continuous","ProofAudit.FiniteMassIdentity.totalIntegral_realCenterSource_sub_mass_continuous","ProofAudit.FiniteMassIdentity.totalIntegral_realCenterSource_continuous","ProofAudit.FiniteMassIdentity.real_totalIntegral_endpoint_fiber_of_mass_zero_finite"])
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
+      - name: Preserve log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finite-mass
+          path: finite-mass.log
+          if-no-files-found: ignore
