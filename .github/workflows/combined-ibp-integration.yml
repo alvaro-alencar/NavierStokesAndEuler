@@ -8,6 +8,7 @@ on:
       - 'audit/EndpointCoreIntegrationAudit.lean'
       - 'audit/EndpointFiberIntegrationAudit.lean'
       - 'audit/EndpointAliasIntegrationAudit.lean'
+      - 'audit/FiniteScalarIntegrationAudit.lean'
       - '.github/workflows/combined-ibp-integration.yml'
   workflow_dispatch:
 permissions:
@@ -95,6 +96,30 @@ jobs:
               assert axioms <= allowed, (name, axioms - allowed)
               print(name, 'OK', sorted(axioms))
           PY
+      - name: Compile and strictly audit the finite scalar endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake build +NavierStokes.Endpoint.FiniteReconstructionBridge 2>&1 | tee finite-scalar-build.log
+          for module in FiniteLine FiniteCoefficient FiniteScalar FiniteReconstructionBridge; do
+            lake env lean -DwarningAsError=true "NavierStokes/Endpoint/$module.lean"
+          done
+          lake env lean -DwarningAsError=true audit/FiniteScalarIntegrationAudit.lean 2>&1 | tee finite-scalar-axioms.log
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          source = Path('audit/FiniteScalarIntegrationAudit.lean').read_text()
+          expected = set(re.findall(r'^#print axioms (\S+)$', source, re.M))
+          assert len(expected) == 47, len(expected)
+          log = Path('finite-scalar-axioms.log').read_text()
+          seen = {name: {x.strip() for x in axioms.split(',') if x.strip()}
+                  for name, axioms in re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log)}
+          assert set(seen) == expected, (expected - set(seen), set(seen) - expected)
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          for name, axioms in seen.items():
+              assert axioms <= allowed, (name, axioms - allowed)
+              print(name, 'OK', sorted(axioms))
+          PY
       - name: Build the changed modules and the Clay targets first (fails fast)
         shell: bash
         run: |
@@ -139,6 +164,8 @@ jobs:
             endpoint-fiber-axioms.log
             endpoint-alias-build.log
             endpoint-alias-axioms.log
+            finite-scalar-build.log
+            finite-scalar-axioms.log
           if-no-files-found: ignore
   comparator:
     needs: integrated
