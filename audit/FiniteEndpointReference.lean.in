@@ -1,0 +1,108 @@
+/-!
+Independent statement specification for the finite endpoint replay. The staging
+script supplies imports of the frozen, already strictly checked reference
+proofs. These examples deliberately restate the claims using baseline
+operators and domains, not definitions of the desired conclusions.
+No reference declaration is an unproved hypothesis.
+-/
+noncomputable section
+open NavierStokes NavierStokes.TorusInverse NavierStokes.JetBounds
+open NavierStokes.UniformFourierAlias
+open NavierStokes.GaugeAliasDecay (Point fiberShell)
+open Set MeasureTheory
+open scoped ContDiff Interval BigOperators
+
+namespace FiniteEndpointReferenceSpecification
+
+example (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × Plane → ℂ),
+      ContDiff ℝ ((m + 2*p : ℕ) : ℕ∞) f → ParametricTorusInverse.Periodic f →
+      ParametricTorusInverse.ZeroMean f → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → FiniteJetBound (m + 2*p) f (Prod.fst ⁻¹' Icc a b) C →
+      ∀ M : ℝ, M ≠ 0 →
+      ContDiff ℝ (m : ℕ∞) (TransportPrimitive.totalIntegral M (vector d) f) ∧
+        FiniteJetBound m (TransportPrimitive.totalIntegral M (vector d) f)
+          Set.univ (K * C * |M|⁻¹ ^ p) :=
+  ProofAudit.FiniteJointEndpoint.totalIntegral_endpoint_joint_finite d hab m p
+
+section Ambient
+variable {S : Type} [NormedAddCommGroup S] [NormedSpace ℝ S]
+
+example (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℂ),
+      ContDiff ℝ ((m + 2*p : ℕ) : ℕ∞) f → SourcePeriodic f → (∀ q, sourceMean f q = 0) →
+      RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 2*p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane), z.2.1 = s →
+      ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+        K * C * |M|⁻¹ ^ p :=
+  ProofAudit.FiniteFiberEndpoint.totalIntegral_endpoint_fiber_finite d hab m p
+
+example (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : ℝ × (S × Plane) → ℝ),
+      ContDiff ℝ ((m + 2*p : ℕ) : ℕ∞) f → SourcePeriodic f → (∀ q, sourceMean f q = 0) →
+      RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 2*p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : ℝ × (S × Plane), z.2.1 = s →
+      ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+        K * C * |M|⁻¹ ^ p :=
+  ProofAudit.FiniteRealFiberEndpoint.real_totalIntegral_endpoint_fiber_finite d hab m p
+
+example (d : Direction) {a b : ℝ} (hab : a ≤ b) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ((m + 2*p : ℕ) : ℕ∞) f → SourcePeriodic f →
+      (∀ s, (∫ R in a..b, sourceMean f (R, s)) = 0) → RadialAlias.RadiallySupported a b f →
+      ∀ C : ℝ, 0 ≤ C → ∀ s : S,
+      FiniteJetBound (m + 2 * p) f (fiberShell a b s) C →
+      ∀ M : ℝ, M ≠ 0 → ∀ j ≤ m, ∀ z : Point S, z.2.1 = s →
+        ‖iteratedFDeriv ℝ j (TransportPrimitive.totalIntegral M ((0 : S), vector d) f) z‖ ≤
+          K * C * (|M|⁻¹) ^ p :=
+  ProofAudit.FiniteMassIdentity.real_totalIntegral_endpoint_fiber_of_mass_zero_finite d hab m p
+
+example (direction : Direction) {c e d : ℝ}
+    (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : Point S → ℝ), ContDiff ℝ ((m + 2*p : ℕ) : ℕ∞) f →
+      RadialAlias.RadiallySupported c e f → SourcePeriodic f →
+      (∀ s, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A → ∀ s : S,
+      (∀ j ≤ m + 2 * p, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (s, Y))‖ ≤ A) →
+      ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.1 ∈ Icc rlo rhi → z.2.1 = s → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p :=
+  ProofAudit.FinitePhysical.physicalTotal_endpoint_fiber_finite direction hc hce hd rlo rhi m p
+
+variable [FiniteDimensional ℝ S]
+
+example (direction : Direction) {c e d : ℝ}
+    (hc : 0 < c) (hce : c < e) (hd : 0 < d) (rlo rhi : ℝ) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (U : Set S), IsOpen U → ∀ (f : Point S → ℝ),
+      ContDiffOn ℝ ((m + 2*p : ℕ) : ℕ∞) f (PhysicalMeanDomain.slowDomain U) →
+      PhysicalMeanDomain.SupportedOn c e U f → PhysicalMeanDomain.PeriodicOn U f →
+      (∀ s ∈ U, PressureStream.pressureMass f s = 0) → ∀ A : ℝ, 0 ≤ A →
+      ∀ M : ℝ, M ≠ 0 → ∀ z : Point S, z.2.1 ∈ U → z.1 ∈ Icc rlo rhi →
+      (∀ j ≤ m + 2 * p, ∀ R ∈ Ioo c e, ∀ Y : Plane,
+        ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (PressureStream.physicalTotal d c M ((0 : S), vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p :=
+  ProofAudit.FinitePhysicalLocal.physicalTotal_endpoint_local_finite direction hc hce hd rlo rhi m p
+
+end Ambient
+
+open NavierStokes.VariableGaugeMean NavierStokes.LocalSignedRequest NavierStokes.WeightedClasses
+
+example {coord a b d : ℝ} (U : SlowRegion coord)
+    (ha : 0 < a) (hab : a < b) (hd : 0 < d) (direction : Direction) (m p : ℕ) :
+    ∃ K : ℝ, 0 ≤ K ∧ ∀ (f : GaugeAliasDecay.Point TorusInverse.Plane → ℝ),
+      ContDiffOn ℝ ((m + 2*p : ℕ) : ℕ∞) f (PhysicalMeanDomain.slowDomain U.carrier) →
+      SupportedGauge a b (qLength coord) U.carrier f → PhysicalMeanDomain.PeriodicOn U.carrier f →
+      (∀ s ∈ U.carrier, PressureStream.pressureMass f s = 0) →
+      ∀ A : ℝ, 0 ≤ A → ∀ M : ℝ, M ≠ 0 →
+      ∀ z : GaugeAliasDecay.Point TorusInverse.Plane, z.2.1 ∈ U.carrier →
+      (∀ j ≤ m + 2 * p, ∀ R : ℝ, ∀ Y : TorusInverse.Plane,
+        ‖iteratedFDeriv ℝ j f (R, (z.2.1, Y))‖ ≤ A) → ∀ j ≤ m,
+        ‖iteratedFDeriv ℝ j (compactAlias d a b M (qLength coord) (vector direction) f) z‖ ≤
+          K * A * (|M|⁻¹) ^ p :=
+  ProofAudit.FinitePhysicalLocal.compactAlias_endpoint_local_finite U ha hab hd direction m p
+
+end FiniteEndpointReferenceSpecification
