@@ -130,7 +130,10 @@ theorem normalizeSource_mean_integral_continuous {c e d : ℝ} (hc : 0 < c) (hce
   have hi := normalized_radial_integral_continuous hc hd hce.le
     (sourceMean_continuous hf hp) 0 0 (0 : S) s
   simp only [zero_mul, zero_smul, add_zero] at hi
-  rw [hi, pressureMass_eq_interval_continuous hf hp hs]
+  change (∫ u in (c ^ d)..(e ^ d),
+    RadialPullback.normalizeSource d c (PressureStream.torusAverage f) (u, s)) =
+      ∫ r in c..e, PressureStream.torusAverage f (r, s) at hi
+  exact hi.trans (pressureMass_eq_interval_continuous hf hp hs s).symm
 
 theorem normalizeSource_unweighted_fiber_finite {c e d : ℝ} (hc : 0 < c) (hce : c < e)
     (hd : 0 < d) (m : ℕ) :
