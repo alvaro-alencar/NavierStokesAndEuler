@@ -97,3 +97,64 @@ theorem planar_mode_iff {W x c : ℝ} (p : ℕ) (hW : 0 < W) (hx : 0 < x) :
 #print axioms mode_iff
 #print axioms planar_mode_iff
 end ProofAudit.Prop4
+
+namespace ProofAudit.Prop4
+open NavierStokes.TorusInverse
+
+/-- A resonant mode cannot satisfy a positive decay requirement. -/
+theorem exclude_zero {p r : ℕ} (hp : 0 < p) {W c : ℝ} (hW : 0 < W) (hc : 0 < c)
+    (h : ∀ L : ℝ, 0 < L → c * L ^ p ≤ max W (L * 0) ^ r) : False := by
+  let L := W ^ r / c + 1
+  have h1 : 1 ≤ L := by
+    dsimp [L]
+    exact le_add_of_nonneg_left (by positivity)
+  have hl : 0 < L := zero_lt_one.trans_le h1
+  have ht := h L hl
+  rw [mul_zero, max_eq_left hW.le] at ht
+  have hu : L ≤ L ^ p := by
+    simpa only [pow_one] using pow_le_pow_right₀ h1 hp
+  have hv := (mul_le_mul_of_nonneg_left hu hc.le).trans ht
+  have hlt : W ^ r / c < L := by dsimp [L]; linarith
+  linarith [(div_lt_iff₀ hc).mp hlt]
+
+/-- One constant for the entire family. No finiteness or minimizer assumption. -/
+theorem family_iff {ι : Type*} (W x : ι → ℝ) (p s : ℕ) (hp : 0 < p)
+    {c : ℝ} (hc : 0 < c) (hw : ∀ i, 0 < W i) (hx : ∀ i, 0 ≤ x i) :
+    (∀ L : ℝ, 0 < L → ∀ i, c * L ^ p ≤ max (W i) (L * x i) ^ (s + p)) ↔
+    (∀ i, c ≤ W i ^ s * x i ^ p) := by
+  constructor
+  · intro h i
+    have hi : ∀ L : ℝ, 0 < L → c * L ^ p ≤ max (W i) (L * x i) ^ (s + p) :=
+      fun L hL => h L hL i
+    rcases (hx i).eq_or_lt with he | he
+    · rw [← he] at hi
+      exact (exclude_zero hp (hw i) hc hi).elim
+    · exact (mode_iff p s (hw i) he).mp hi
+  · intro h L hL i
+    exact mode_bound (hw i).le (hx i) hL.le (h i)
+
+/-- The arithmetic condition from Proposition 4, including resonant vectors.
+This result concerns spectral costs only. It does not formalize the integral. -/
+theorem planar_family_iff (v : Plane) (p : ℕ) (hp : 0 < p) {b : ℝ} (hb : 0 < b) :
+    (∀ L : ℝ, 0 < L → ∀ k : Frequency, k ≠ 0 →
+      b ^ p * L ^ p ≤ max (weight k) (L * |phase v k|) ^ (p + p)) ↔
+    LowerBound v b := by
+  constructor
+  · intro h k hk
+    have hi := fun (L : ℝ) (hL : 0 < L) => h L hL k hk
+    rcases (abs_nonneg (phase v k)).eq_or_lt with he | he
+    · rw [← he] at hi
+      exact (exclude_zero hp (weight_pos k) (pow_pos hb p) hi).elim
+    · have hpow := (planar_mode_iff p (weight_pos k) he).mp hi
+      by_contra! hlt
+      exact (not_lt_of_ge hpow)
+        (pow_lt_pow_left₀ hlt (mul_nonneg (weight_pos k).le he.le) hp.ne')
+  · intro h L hL k hk
+    have ht := pow_le_pow_left₀ hb.le (h k hk) p
+    rw [mul_pow] at ht
+    exact mode_bound (weight_pos k).le (abs_nonneg _) hL.le ht
+
+#print axioms exclude_zero
+#print axioms family_iff
+#print axioms planar_family_iff
+end ProofAudit.Prop4

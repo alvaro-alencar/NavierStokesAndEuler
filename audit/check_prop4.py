@@ -53,3 +53,22 @@ def test_modes():
 
 if __name__ == '__main__':
     test_modes()
+
+def test_uniform_family():
+    pts = [k for k in product(range(-4,5),repeat=2) if any(k)]
+    tests = 0
+    for v in [(0,0),(1,1),(5,7),(13,21),(2,-3)]:
+        b,k = min((w(k)*abs(phase(v,k)),k) for k in pts)
+        for p in (1,2,3):
+            for L in (Q(1,8),Q(1),Q(17,3),Q(400)):
+                cost = min(max(w(j),L*abs(phase(v,j)))**(2*p) for j in pts)
+                assert (b*L)**p <= cost
+                tests += 1
+            x = abs(phase(v,k))
+            L = Q(w(k),x) if x else Q(w(k)**2+1)
+            assert ((b+1)*L)**p > max(w(k),L*x)**(2*p)
+            tests += 1
+    print(tests, 'uniform lower bounds and sharpness diagnostics')
+
+if __name__ == '__main__':
+    test_uniform_family()
