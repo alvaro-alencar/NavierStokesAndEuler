@@ -1,0 +1,15 @@
+R 4 size 48224 removed 240
+[4, 0, 0, 0] parallel 8, Gram=1 0, near(nonparallel) 112, row/R 107.8738559
+[4, 1, 0, 0] parallel 2, Gram=1 4, near(nonparallel) 130, row/R 115.1917194
+[4, 3, 1, 0] parallel 2, Gram=1 0, near(nonparallel) 296, row/R 148.5799094
+[7, 6, 0, 0] parallel 2, Gram=1 2, near(nonparallel) 308, row/R 149.2737268
+R 8 size 872896 removed 480
+[8, 0, 0, 0] parallel 16, Gram=1 0, near(nonparallel) 224, row/R 68.7711673
+[8, 1, 0, 0] parallel 2, Gram=1 4, near(nonparallel) 254, row/R 71.3346415
+[8, 7, 1, 0] parallel 2, Gram=1 0, near(nonparallel) 738, row/R 108.0983662
+[15, 14, 0, 0] parallel 2, Gram=1 2, near(nonparallel) 722, row/R 110.6465016
+R 16 size 14829440 removed 1200
+[16, 0, 0, 0] parallel 32, Gram=1 0, near(nonparallel) 472, row/R 40.4347564
+[16, 1, 0, 0] parallel 2, Gram=1 4, near(nonparallel) 518, row/R 41.6372696
+[16, 15, 1, 0] parallel 2, Gram=1 0, near(nonparallel) 1730, row/R 71.6319028
+[31, 30, 0, 0] parallel 2, Gram=1 2, near(nonparallel) 1726, row/R 73.5037769
