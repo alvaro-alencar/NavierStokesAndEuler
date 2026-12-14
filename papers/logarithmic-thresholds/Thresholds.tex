@@ -1,0 +1,513 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=27mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{microtype}
+\setlength{\emergencystretch}{3em}
+\usepackage{booktabs,tabularx,array}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Sharp logarithmic thresholds for weighted quasiperiodic averages},pdfauthor={Álvaro Coelho de Alencar Neto}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\T}{\mathbb T}
+\newcommand{\N}{\mathbb N}
+\newcommand{\E}{\mathbb E}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\wh}{\widehat}
+\newcommand{\vk}{v\cdot k}
+\newcommand{\Lh}{\ell}
+\newcommand{\draft}{\textsf{\footnotesize WORKING PAPER\quad 0.2\quad / \quad 14 DEC 2026}}
+\pagestyle{myheadings}
+\markright{\draft\hfill\textit{Weighted quasiperiodic averages}\hspace{1em}}
+\setlength{\headheight}{15pt}
+\setlength{\parskip}{2pt}
+\raggedbottom
+\begin{document}
+\begin{center}
+\draft\par\bigskip
+{\LARGE\bfseries Sharp logarithmic thresholds for\\[3pt] weighted quasiperiodic averages\par}
+\medskip
+{\large Fixed observables and uniform estimates for linear flows}\par
+\bigskip
+Álvaro Coelho de Alencar Neto\par
+{\small Independent Researcher, Montes Claros, Brazil\quad
+\href{https://orcid.org/0009-0007-6971-5935}{ORCID 0009-0007-6971-5935}}
+\end{center}
+\thispagestyle{plain}
+\begin{abstract}
+We study smooth weighted time averages along linear flows on the $d$-torus, $d\ge2$, uniformly in the initial point. For a mean-zero $C^r$ observable fixed before the velocity is chosen, put $P=(r+d/2)/(d-1)$ and assume $P\ge1$. For almost every velocity the error is $o(T^{-P}(\log T)^b)$ for every $b>P-1/2$. At equality a single real observable gives an infinite normalized limsup for almost every velocity. We give two constructions of this observable. When the estimate must instead hold on the entire $C^r$ unit ball for almost every velocity, the critical power is $r/(d-1)$ and the logarithmic exponent must exceed that same number. Allowing an amplitude with joint time and angular regularity changes the latter threshold to $r/d$. We obtain the two uniform estimates from a deterministic small-divisor criterion.
+\end{abstract}
+\section{Three questions about the same flow}
+Let $\T^d=\R^d/\Z^d$ carry probability Haar measure. Fix a real $w\in C_c^\infty(\R)$ supported in $[0,1]$ with integral one. For $T\ge1$, $v\in\R^d$, define
+\begin{equation}\label{eq:op}
+ A_T^v g(y)=\int_\R w(t)g(y+Ttv)\dd t
+ =\frac1T\int_0^T w(s/T)g(y+sv)\dd s .
+\end{equation}
+We take $g$ of mean zero throughout. Subtracting the mean gives the corresponding error for any observable. Write $\ell(t)=\log(et)$ for $t\ge1$. Almost every velocity refers to Lebesgue measure. Let $r\ge1$ be an integer. Our $C^r$ norm is the maximum of the uniform norms of all coordinate derivatives of orders zero through $r$.
+
+Can a function fixed independently of the velocity decay as slowly as the worst function chosen for that velocity? Even on $\T^2$ for $r=1$ the critical powers differ. A fixed observable admits every power below two for almost every velocity. An estimate on the whole unit ball fails already at power one without an additional logarithmic factor. The difference lies in the order of the quantifiers.
+
+\newpage
+\section{Statements and comparison}
+\begin{theorem}[An observable chosen first]\label{thm:fixed}
+Put $P=(r+d/2)/(d-1)$ and suppose $P\ge1$. For every mean-zero $g\in C^r(\T^d)$, for almost every $v$,
+\begin{equation}\label{eq:fixed}
+ \norm{A_T^v g}_\infty=o\big(T^{-P}\ell(T)^b\big)
+ \qquad\text{for every }b>P-\tfrac12 .
+\end{equation}
+There is a real mean-zero $g_*\in C^r(\T^d)$ such that, for almost every $v$,
+\begin{equation}\label{eq:fail}
+ \limsup_{T\to\infty}\frac{T^P}{\ell(T)^{P-1/2}}\norm{A_T^v g_*}_\infty=\infty .
+\end{equation}
+The same statements hold with $H^r$ in place of $C^r$ if $r>d/2$.
+\end{theorem}
+The exceptional set in \eqref{eq:fixed} may depend on $g$. The witness in \eqref{eq:fail} is chosen once for all velocities outside a null set. Both conclusions concern a supremum over $y$. No conclusion at a prescribed initial point is implicit.
+
+For comparison define $E_0(T,v)=\sup_{\norm g_{C^r}\le1}\norm{A_T^v g}_\infty$ over mean-zero functions. A second class allows a source $F\in C^r(\R\times\T^d)$ supported in $[0,1]\times\T^d$ with integral zero over this cylinder. Set
+\[
+ J_T^v F(U,y)=\int_\R F(U+u,y+Tuv)\dd u,\qquad
+ E_1(T,v)=\sup_{\norm F_{C^r}\le1}\norm{J_T^v F}_\infty .
+\]
+For $F(t,y)=w(t)g(y)$ the output equals $A_T^v g(y-TUv)$. In $E_1$ the norm controls the entire amplitude, including its temporal modulation.
+
+\begin{theorem}[A common set of velocities]\label{thm:uniform}
+For $j=0,1$ put $q_j=d-1+j$. On a single set of full measure, for both $j$ and every real $b$,
+\[
+ E_j(T,v)=O_v\big(T^{-r/q_j}\ell(T)^b\big)
+ \quad\Longleftrightarrow\quad b>r/q_j .
+\]
+In the positive range the bound is little $o$. At equality the normalized limsup is infinite, even for a single input chosen after $v$ and then held fixed as $T$ varies. This theorem does not require $P\ge1$.
+\end{theorem}
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Problem for $d=2$, $r=1$ & Power $a$ in $T^{-a}\ell(T)^b$ & Required $b$\\
+\midrule
+One observable chosen first & $2$ & $b>3/2$\\
+Angular unit ball, fixed weight & $1$ & $b>1$\\
+Joint time and angular unit ball & $1/2$ & $b>1/2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Constants may depend on fixed parameters, including $b$ and $w$. The upper estimates in Theorem~\ref{thm:uniform} are uniform over the indicated inputs.
+
+\newpage
+\section{Earlier results and the metric input}
+Colzani, Gariboldi and Monguzzi \cite[Theorems 1.1, 1.2 and 1.5]{cgm} distinguish an exceptional set depending on the function from a single set of rotations supporting an estimate for all functions. Their discrete estimates for weighted Kronecker sums include the Sobolev condition $\delta>d\vartheta-d/2$ for decay of order $\vartheta\ge1$ in the first regime. Their lower result uses a reverse estimate for the multiplier on a sequence of scales. In continuous time our lower construction needs a lower bound only in a neighborhood of zero. Our integration in velocity gains the factor $|k|_\infty^{-1}$ because the divisor is $|\vk|$ on the line. The discrete divisor measures distance to the nearest integer.
+
+Tong and Li \cite[Definition 2.3 and Theorem 3.2(I)(ii)]{tl} treat continuous weighted averages as well as discrete ones. For Fourier envelopes of order $\ell_0>d$ their continuous result includes powers strictly between $1$ and $\ell_0/(d-1)$ for almost every velocity in dimension at least two. Their Fourier class combines absolute summability with a pointwise envelope. In contrast, our proof of \eqref{eq:fixed} uses square summability after weighting by $|k|^r$. Even an absolutely summable sequence bounded by $C|k|^{-r}$ need not have that property, as coefficients $2^{-nr}$ at $\pm 2^ne_1$ illustrate. The two results cannot be compared by simply identifying regularity indices.
+
+The joint problem extends the planar estimate in the author's earlier manuscript \cite{first}. We give a separate proof here and use that problem as a comparison. The principal question of this paper is the logarithmic endpoint for a prescribed observable. We make no claim about the regularity of solutions of a partial differential equation.
+
+\subsection*{Small linear forms}
+Write $N_k=\norm k_\infty$, $x_k=|\vk|$ for $0\ne k\in\Z^d$. We use the following form of Kemble's theorem \cite[Theorem 2]{kem}. If $\psi(n)>0$ decreases to zero and $\psi(\lfloor cn\rfloor)\lesssim_c\psi(n)$ for each $0<c<1$ and large $n$, then for almost every $v$,
+\begin{equation}\label{eq:kem}
+ x_k<\psi(N_k)\ \text{for infinitely many }k
+ \quad\Longleftrightarrow\quad
+ \sum_{n\ge1} n^{d-2}\psi(n)=\infty .
+\end{equation}
+For $d\ge3$, Hussain and Kristensen \cite[Corollary 2.2]{hk} also give this test by setting $(m,n)=(d,1)$. Their condition $m+n>3$ excludes the planar case. The unit-cube version suffices by reflections and integer dilations, replacing $\psi$ by a constant multiple. All gauges below meet the dilation condition. We discard the countable union of exact resonance hyperplanes. We use countable intersections whenever the multiplicative constant varies.
+
+We take $\wh w(\xi)=\int w(t)e^{-2\pi i t\xi}\dd t$. Fubini gives the identity
+\begin{equation}\label{eq:coeff}
+ \wh{A_T^v g}(k)=\wh g(k)\wh w(-T\vk).
+\end{equation}
+In particular there is $0<\delta<1$ with $|\wh w(\xi)|\ge1/2$ on $[-\delta,\delta]$.
+\newpage
+\section{The fixed-observable upper bound for \texorpdfstring{$P>1$}{P > 1}}
+The main difficulty is to estimate the supremum in continuous time without integrating a nonintegrable singularity at $x_k=0$. Truncating each coefficient before integration keeps the logarithmic power.
+
+\begin{lemma}\label{lem:trunc}
+Suppose $P>1$, $b>0$ and $x>0$. Let
+\[
+ D(x)=\sup_{T\ge1}T^P\ell(T)^{-b}|\wh w(Tx)|.
+\]
+For $0<a\le1/2$ one has
+\begin{equation}\label{eq:trunc}
+ \int_0^\infty\min\{1,aD(x)\}\dd x
+ \lesssim a^{1/P}\ell(1/a)^{-b/P}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+The supremum is measurable by restriction to rational times. On $x\ge1$, rapid decay gives $D(x)\lesssim x^{-M}$ for any $M>P+1$. On $0<x<1$,
+\[
+ D(x)\lesssim x^{-P}\ell(1/x)^{-b}.
+\]
+Indeed, $T\le x^{-1/2}$ contributes at most $C x^{-P/2}$, bounded by the right side. Otherwise $\ell(T)\ge\ell(1/x)/2$ and $(Tx)^P|\wh w(Tx)|$ is bounded.
+
+Set $u=a^{1/(2P)}$. For $x<u$ use $\ell(1/x)\ge\ell(1/a)/(2P)$ and
+\[
+ \int_0^\infty\min(1,Bx^{-P})\dd x=\frac{P}{P-1}B^{1/P},
+ \qquad B>0.
+\]
+For $u<x<1$ omit the logarithm. This costs $O(au^{1-P})=O(a^{(P+1)/(2P)})$. The tail costs $O(a)$. Both are bounded by the right side of \eqref{eq:trunc}.
+\end{proof}
+
+\begin{lemma}\label{lem:strip}
+For $R>0$, $k\ne0$ and any nonnegative measurable $h$,
+\[
+ \int_{[-R,R]^d} h(|\vk|)\dd v
+ \le \frac{2(2R)^{d-1}}{N_k}\int_0^\infty h(x)\dd x .
+\]
+\end{lemma}
+\begin{proof}
+Hold all coordinates except one with $|k_i|=N_k$ fixed. The variable $\vk$ has slope $k_i$ in that coordinate. Extend its interval of integration to $\R$ and use symmetry.
+\end{proof}
+The factor $1/N_k$ in this estimate compensates for one power of the number of frequencies in a dyadic shell. No independence of the strips is required.
+
+\newpage
+\subsection*{Proof for $P>1$ of the upper assertion of Theorem~\ref{thm:fixed}}
+Put $a_k=|\wh g(k)|$, $S_n=\{k:2^n\le N_k<2^{n+1}\}$ for $n\ge0$ and
+\[
+ u_n^2=\sum_{k\in S_n}N_k^{2r}a_k^2 .
+\]
+We use only continuity of $g$ and $\sum u_n^2<\infty$. These follow from $C^r$ by Bessel's inequality applied to the coordinate derivatives of order $r$, or from $H^r$ with $r>d/2$ by Sobolev embedding.
+
+Fix $b>P-1/2$. Apart from finitely many coefficients, $a_k\le1/2$. Terms with $a_k=0$ may be omitted. Lemmas~\ref{lem:trunc} and \ref{lem:strip} yield
+\[
+ \int_{[-R,R]^d}\min\{1,a_kD(x_k)\}\dd v
+ \lesssim_R N_k^{-1}a_k^{1/P}\ell(1/a_k)^{-b/P}.
+\]
+For large $n$, $\ell(1/a_k)\gtrsim 1+n$ since $a_k\lesssim 2^{-nr}$. Summing the right side over $S_n$ and using H\"older's inequality, we obtain
+\begin{align*}
+ &\lesssim 2^{-n}(1+n)^{-b/P}
+    (\#S_n)^{1-1/(2P)}\left(\sum_{k\in S_n}a_k^2\right)^{1/(2P)}\\
+ &\lesssim (1+n)^{-b/P}u_n^{1/P}
+  2^{n[d-1-(r+d/2)/P]}
+ = (1+n)^{-b/P}u_n^{1/P}.
+\end{align*}
+The last exponent of two vanishes by the definition of $P$. A second application of H\"older with exponents $2P$ and $2P/(2P-1)$ gives
+\[
+ \sum_{n\ge0}(1+n)^{-b/P}u_n^{1/P}
+ \le \Big(\sum u_n^2\Big)^{1/(2P)}
+ \Big(\sum_{n\ge0}(1+n)^{-2b/(2P-1)}\Big)^{1-1/(2P)}<\infty .
+\]
+By Tonelli and exhaustion by cubes, almost every $v$ satisfies $\sum_{k\ne0}\min(1,a_kD(x_k))<\infty$. Only finitely many terms can reach one. Each untruncated term is finite off the resonance hyperplanes. Hence
+\[
+ \sum_{k\ne0}a_kD(x_k)<\infty .
+\]
+By \eqref{eq:coeff} this proves absolute convergence of the Fourier series of the output for each $T$. Uniqueness identifies it with the continuous output even when the input series is not absolutely summable. After multiplication by $T^P\ell(T)^{-b}$, every term tends to zero by rapid decay. Dominated convergence for the coefficient sum gives \eqref{eq:fixed} uniformly in $y$. Intersecting over rational $b>P-1/2$ and using monotonicity proves the simultaneous assertion. \hfill$\square$
+
+\newpage
+\section{A single real observable at the endpoint}
+A divergent numerical majorant at $b=P-1/2$ would not prove sharpness. We construct an observable which has large coefficients in every direction and then use a metric theorem to select times.
+
+\begin{lemma}\label{lem:majorant}
+For $1/2<a<P$, put $c_n=n^{-1/2}(\log n)^{-a}$, $n\ge2$. There is a real mean-zero $g_*\in C^r(\T^d)$ with
+\[
+ |\wh g_*(k)|\ge \tfrac12 c_n 2^{-n(r+d/2)},\qquad k\in S_n,\quad n\ge2.
+\]
+\end{lemma}
+\begin{proof}
+Prescribe $b_k=c_n2^{-n(r+d/2)}$ on these shells and zero elsewhere. Then $\sum N_k^{2r} b_k^2\lesssim\sum c_n^2<\infty$. By Kislyakov's majorant theorem \cite[Theorem B]{kis}, in the real-coefficient formulation of \cite[Theorem 1.1 and subsequent remark]{st}, after rescaling there exists $f\in C^r$ with real Fourier coefficients and $|\wh f(k)|\ge b_k$. Real coefficients alone do not make $f$ real-valued. Set $g_*=\Re(e^{i\pi/4}f)$ and subtract its mean. For $k\ne0$,
+\[
+ 4|\wh g_*(k)|^2=
+ |e^{i\pi/4}\wh f(k)+e^{-i\pi/4}\wh f(-k)|^2
+ =|\wh f(k)|^2+|\wh f(-k)|^2.
+\]
+This proves the claim.
+\end{proof}
+\begin{proof}[Proof of \eqref{eq:fail}]
+Use \eqref{eq:kem} with
+\[
+ \psi(N)=\frac1{N^{d-1}\ell(N)\log\log(e^e N)} .
+\]
+The series diverges by the integral test. For almost every $v$ there are infinitely many $k$ with $x_k<\psi(N_k)$. For each such mode let $T=\delta/\psi(N_k)$. Eventually $T\ge1$ and $|\wh w(-T\vk)|\ge1/2$. If $k\in S_n$, then $T\asymp 2^{n(d-1)}n\log n$ and $\ell(T)\asymp n$. A single coefficient bounds the output norm from below. Hence
+\[
+ \frac{T^P}{\ell(T)^b}\norm{A_T^v g_*}_\infty
+ \gtrsim c_n n^{P-b}(\log n)^P.
+\]
+At $b=P-1/2$ the right side is $(\log n)^{P-a}$ up to constants and diverges. The iterated logarithm in $\psi$ supplies this last gain. Since $C^r\subset H^r$, the same witness gives the claimed Sobolev obstruction.
+\end{proof}
+Appendix~\ref{app:random} provides a second proof of \eqref{eq:fail} without a Fourier majorant theorem. It requires large coefficients only along a subsequence.
+\newpage
+\section{The critical case in continuous time}\label{sec:critical}
+We prove \eqref{eq:fixed} when $P=1$, equivalently $d=2r+2\ge4$. The lower proof in Section~5 already covers this case with $1/2<a<1$. For example, at $(d,r)=(4,1)$ the exact logarithmic threshold is $1/2$. All estimates here concern one fixed $g$.
+
+Use standard Gaussian probability on velocities, which has the same null sets as Lebesgue measure. Fix $b>1/2$. Write $t=2^m$ with integer $m\ge0$ and let $t\le T\le 2t$. Put $K(z)=(1+z^2)^{-3}$ and, with the notation of Section~4, set
+\[
+ Z_{nm}=\sum_{k\in S_n} a_k tK(t\vk).
+\]
+Rapid decay gives $|\wh w(-T\vk)|\lesssim K(t\vk)$. To keep the sum over shells finite, choose $\chi\in C_c^\infty((-1,1)^d)$ equal to one near zero. The polynomial $g_t$ with coefficients $\chi(k/t)\wh g(k)$ satisfies
+\[
+ \norm{g-g_t}_\infty\le t^{-1}\norm{\nabla g}_\infty
+ \int_{\R^d}|z|\,|\check\chi(z)|\dd z .
+\]
+Indeed integrate $g(y)-g(y-z/t)$ against $\check\chi(z)$ using the periodic extension. Consequently
+\begin{equation}\label{eq:cut}
+ \sup_{t\le T\le 2t} T\norm{A_T^v g}_\infty
+ \lesssim_g 1+\sum_{0\le n\le m} Z_{nm}.
+\end{equation}
+The first two shells tend to zero off the resonance hyperplanes. For $n\ge2$ put $R=2^n$ and $M=R^{d-1}$. Cauchy--Schwarz and the one-dimensional Gaussian density bound yield
+\begin{equation}\label{eq:first}
+ \sum_{S_n} a_k^2\le R^{2-d}u_n^2,\qquad
+ \sum_{S_n} a_k\lesssim R u_n,\qquad
+ \E Z_{nm}\lesssim R^{-1}\sum_{S_n} a_k\lesssim u_n .
+\end{equation}
+Here and below $|k|$ denotes Euclidean length. In particular $k\cdot v$ has standard deviation $|k|\asymp R$.
+
+\subsection*{Times near or above the resonance scale}
+In the range $Mn^{-12}<t<Mn^{12}$ there are $O(1+\log n)$ indices $m$ for each $n$, with $1+m\asymp_d n$ after finitely many exceptions. Thus
+\[
+ \sum_{\rm middle}\frac{\E Z_{nm}}{(1+m)^b}
+ \lesssim \sum_{n\ge2} u_n n^{-b}(1+\log n)<\infty
+\]
+by Cauchy--Schwarz. For $t\ge Mn^{12}$, subadditivity and integrability of $\sqrt K$ give
+\[
+ \E\sqrt{Z_{nm}}\lesssim \frac{\sum_{S_n}\sqrt{a_k}}{R\sqrt t}
+ \lesssim \frac{R^{3d/4}(R^{2-d}u_n^2)^{1/4}}{R\sqrt t}
+ =\sqrt{u_n M/t}.
+\]
+Summation over these $m$ costs $O(\sqrt{u_n}\,n^{-6})$. By Tonelli the square roots are summable almost surely, and so are the terms themselves.
+
+\newpage
+\subsection*{Early times and the comparison at unit scale}
+Suppose $t\le Mn^{-12}$. There are $O_d(n)$ such indices $m$ per shell. Let $G_n$ consist of the modes for which the gcd of the absolute coordinates is at most $n^2$. The complement in $S_n$ has cardinality at most
+\[
+ C_d\sum_{n^2<h\le 2R}(R/h)^d\lesssim R^d n^{-2(d-1)}
+\]
+by counting multiples. By \eqref{eq:first} and Cauchy--Schwarz its expected contribution is $O(u_n n^{-(d-1)})$ per time. This is summable over early pairs since $d\ge4$.
+
+For $k\in G_n$ put $Y_k=tK(t\vk)-K(\vk)$. We claim that
+\begin{equation}\label{eq:compare}
+ \E\left|\sum_{G_n} a_k Y_k\right|^2
+ \lesssim u_n^2\left(\frac{n^2t}{M}+\frac1R\right).
+\end{equation}
+For parallel pairs, Cauchy--Schwarz and the one-dimensional density estimate give $|\E Y_kY_l|\lesssim t/R$. For each $k$ the primitive vector on its line has maximum norm at least $R/n^2$, so only $O(n^2)$ parallel partners occur, including both signs and the diagonal.
+
+For a nonparallel pair write $s$ for the sine of its angle and $\rho$ for the cosine. The joint density of the two unit projections is
+\[
+ p(x,y)=(2\pi s)^{-1}\exp\big(-(x^2-2\rho xy+y^2)/(2s^2)\big).
+\]
+For $A,B\in\{1,t\}$ the expectation of $A K(A\vk) B K(Bv\cdot l)$ equals
+\[
+ \frac1{|k||l|}\int_{\R^2} K(x)K(y)
+ p\left(\frac{x}{A|k|},\frac{y}{B|l|}\right)\dd x\dd y .
+\]
+Replacing the density by $p(0,0)$ gives the same expression for all four choices. These constants cancel in the product of differences. Since $1-e^{-z}\le\min(1,z)$ for $z\ge0$ and $K$ has finite second moment, we obtain
+\begin{equation}\label{eq:angle}
+ |\E Y_kY_l|\lesssim (R^2s)^{-1}\min\{1,(Rs)^{-2}\}.
+\end{equation}
+For fixed $k$, the number of partners with $s\le h$ is $O_d(R(1+Rh)^{d-1})$. Their disjoint unit cubes lie in a tube of length $O_d(R)$ and radius $O_d(1+Rh)$ about the line through $k$. A nonzero integral two-row minor gives $|k||l|s\ge1$ by the Gram identity. Thus each nonparallel term with $s\le R^{-1}$ is bounded and their row sum is $O_d(R)$.
+\newpage
+On each band $h/2<s\le h$ with $h=1,1/2,\ldots,2/R$, the count and \eqref{eq:angle} give a row sum
+\[
+ \lesssim R^d h^{d-1} R^{-4} h^{-3}=R^{d-4}h^{d-4}.
+\]
+Even for $d=4$ the total nonparallel row sum is at most
+$C_d(R+R^{d-4}(1+\log R))\lesssim R^{d-3}$. Symmetry and $2a_ka_l\le a_k^2+a_l^2$ now bound the second moment by
+\[
+ C_d(n^2t/R+R^{d-3})\sum_{S_n}a_k^2 .
+\]
+This proves \eqref{eq:compare}. In particular the sum of the expected absolute differences over the early range is bounded by
+\[
+ C_d\sum_{n\ge2} n u_n(n^{-5}+2^{-n/2})<\infty .
+\]
+
+\subsection*{Returning to the time averages}
+Only the unit-scale comparison terms remain. By \eqref{eq:first},
+\[
+ \E\sum_{n\ge2}\frac{Z_{n0}}{(1+n)^b}
+ \lesssim\sum_{n\ge2} u_n(1+n)^{-b}<\infty .
+\]
+The cutoff in \eqref{eq:cut} is essential to this step. For almost every velocity,
+\[
+ \frac{\sum_{2\le n\le m}Z_{n0}}{(1+m)^b}
+ =\sum_{n\ge2}\frac{Z_{n0}}{(1+n)^b}
+ {\bf1}_{n\le m}\left(\frac{1+n}{1+m}\right)^b\longrightarrow0
+\]
+by dominated convergence. This majorizes the normalized unit-scale contribution for all retained early modes. All other nonnegative bounds above are summable over pairs after normalization, so their sums at time index $m$ tend to zero almost surely. Since $\ell(T)\asymp1+m$, \eqref{eq:cut} proves \eqref{eq:fixed}. As before a countable intersection over rational exponents suffices. \hfill$\square$
+
+\subsection*{Role of the hypotheses}
+The subtraction at unit scale is performed before taking absolute values of the differences. No independence between distinct integer modes is assumed. The argument uses one bounded derivative for the cutoff and square summability for the shell energies. In particular it does not assert a uniform bound on the $C^r$ unit ball. The power $12$ in the window is only a convenient choice giving summable margins in both tails.
+\newpage
+\section{Uniform estimates and small divisors}
+For $\tau>0$ and $\beta\ge0$ put $\Phi(R)=R^\tau\ell(R)^\beta$ on $[1,\infty)$. Define $H_j=H_j(T)\ge1$ by $H_j^j\Phi(H_j)=T$. We use
+\begin{equation}\label{eq:dilate}
+ C^\tau\le\Phi(CR)/\Phi(R)\le C^\tau(1+\log C)^\beta,\qquad C,R\ge1.
+\end{equation}
+
+\begin{proposition}\label{prop:criterion}
+For either $j=0$ or $j=1$, the following conditions on a given $v$ are equivalent:
+\[
+ E_j(T,v)\lesssim_v H_j(T)^{-r}\quad(T\ge1),\qquad
+ \gamma:=\inf_{k\ne0}\Phi(N_k)x_k>0 .
+\]
+\end{proposition}
+
+\subsection*{The fixed weight}
+The test $g(y)=\cos(2\pi k\cdot y)$ gives $E_0(T,v)\gtrsim N_k^{-r}$ whenever $Tx_k\le\delta$. This excludes exact resonances if a decaying bound holds. For $0<x_k\le\delta$, set $T=\delta/x_k$. The proposed bound implies $H_0(T)\lesssim N_k$, whence $\delta/x_k\lesssim\Phi(N_k)$ by \eqref{eq:dilate}. For $x_k>\delta$ the lower bound on the product is immediate.
+
+Conversely, suppose $\gamma>0$ and write $H=H_0$. Choose $\chi\in C_c^\infty(\R^d)$ equal to one near zero, supported in the open unit cube in the maximum norm. For its inverse Fourier transform $K$ define
+\[
+ P_Hg(y)=\int_{\R^d}K(z)g(y-z/H)\dd z .
+\]
+This has multiplier $\chi(k/H)$ on the periodic lift. The integral of $K$ is one and all its positive-order moments vanish, by differentiation of $\chi$ at zero. Subtracting the Taylor polynomial through degree $r-1$ yields
+\begin{equation}\label{eq:jackson}
+ \norm{g-P_Hg}_\infty\lesssim H^{-r}\norm g_{C^r}\int |K(z)|\norm z_\infty^r\dd z .
+\end{equation}
+The remainder contributes at most $\norm w_1$ times this bound to the average.
+
+For $0<N_k\le H$, put $\xi_k=-T\vk$. We have $|\xi_k|\ge\gamma(H/N_k)^\tau$, and for distinct retained modes $|\xi_k-\xi_l|\ge\gamma\Phi(H)/\Phi(2H)\ge c>0$. Thus
+\[
+ \norm{A_T^vP_Hg}_\infty\lesssim H^{-r}
+ \Big(\sum N_k^{2r}|\wh g(k)|^2\Big)^{1/2}
+ \Big(\sum |\xi_k|^{2r/\tau}|\wh w(\xi_k)|^2\Big)^{1/2}.
+\]
+Bessel bounds the first factor after $H^{-r}$ by $C\norm g_{C^r}$. Rapid decay and separation bound the second uniformly, since each interval of length one contains at most $1+1/c$ samples. This proves the fixed-weight assertion.
+
+\newpage
+\subsection*{A finite-regularity variant}
+For the preceding upper bound it suffices that the zero extension of $w$ belong to $H^n(\R)$ for $n=\lceil r/\tau\rceil$ and have support in $[0,1]$. Indeed $|\xi_k|\ge\gamma$ allows replacement of $r/\tau$ by $n$. Put $B=\wh{w^{(n)}}$. Plancherel gives $\norm B_2=\norm{w^{(n)}}_2$ and $\norm{B'}_2\le2\pi\norm{w^{(n)}}_2$ by support. For an interval $I$ of length $h=2c/3$ centered at $\xi_k$, the fundamental theorem of calculus and Cauchy--Schwarz give
+\[
+ |B(\xi_k)|^2\le (2/h)\int_I |B|^2+2h\int_I|B'|^2 .
+\]
+The intervals are disjoint. Summing proves the bound including the integral endpoint $n=r/\tau$. This argument pertains to Proposition~\ref{prop:criterion}. We retain the smooth weight in Theorem~\ref{thm:fixed}.
+
+\subsection*{Joint amplitudes}
+We first establish, with constants independent of $T$ and $v$,
+\begin{equation}\label{eq:rho}
+ E_1(T,v)\asymp \rho^{-r},\qquad
+ \rho=\min_{k\ne0}\max(N_k,Tx_k).
+\end{equation}
+The minimum exists since $N_k$ tends to infinity. Write $G=J_T^vF$. Differentiation in the original variables commutes with translation for each fixed $u$, and the integration interval has effective length one. Locally in $U$ a common bounded interval suffices, so $\norm G_{C^r}\le\norm F_{C^r}$. Changing variables gives
+\[
+ G(U,y)=h(y-TUv),\qquad h(z)=\int F(t,z+Ttv)\dd t,\qquad \wh h(0)=0 .
+\]
+Apply the convolution in \eqref{eq:jackson} in dimension $d+1$ at scale $\rho$ to the bounded lift of $G$. Its angular coefficient at $k$ is
+\[
+ \wh h(k)e^{-2\pi i T(\vk)U}\chi\big((-T\vk,k)/\rho\big).
+\]
+This follows by Fubini, since the kernel is integrable. The coefficient vanishes at zero by cancellation and elsewhere by support, including on the boundary. Fourier uniqueness on the torus implies that the convolution vanishes. The Taylor remainder in \eqref{eq:jackson} proves the upper estimate without a Fourier inversion assumption in $U$.
+
+For a minimizing $k$ and a smooth bump $\zeta$ of integral one supported in $(0,1)$ take
+\[
+ F(t,y)=\zeta(t)\cos\big(2\pi(k\cdot y-T(\vk)t)\big).
+\]
+Its integral is zero and its $C^r$ norm is $O(\rho^r)$. Translation cancels the phase in $u$, leaving a cosine of amplitude one. This proves \eqref{eq:rho}.
+
+\newpage
+If $\gamma>0$, every mode with $N_k<H_1$ satisfies $Tx_k\ge\gamma H_1$, so $\rho\gtrsim H_1$. Conversely the estimate implies $\rho\gtrsim H_1$, which excludes resonances. For $0<x_k\le N_k$ choose $T=N_k/x_k$. Then $\rho\le N_k$, hence $H_1\lesssim N_k$ and $N_k/x_k\lesssim N_k\Phi(N_k)$ by \eqref{eq:dilate}. If $x_k>N_k$ the required bound is automatic. This completes Proposition~\ref{prop:criterion}. \hfill$\square$
+
+\section{The uniform logarithmic endpoint}
+\begin{proof}[Proof of Theorem~\ref{thm:uniform}]
+Take $\tau=d-1$. With $\psi(N)=c/\Phi(N)$ the series in \eqref{eq:kem} becomes
+\[
+ c\sum_{N\ge1}\frac1{N\ell(N)^\beta}.
+\]
+For $\beta>1$ apply convergence with $c=1$ and absorb finitely many exceptions into a positive constant off the resonance hyperplanes. For $\beta=1$ apply divergence for every $c=1/n$, $n\in\N$, $n\ge1$. Thus $\gamma=0$ at the endpoint. A single constant in the divergent case would not imply this conclusion. Intersect the sets for $\beta=1$ and rational $\beta>1$, then use monotonicity.
+
+For $q=q_j$ the inverse satisfies $H_j\sim q^{\beta/q} T^{1/q}\ell(T)^{-\beta/q}$. Indeed substitution of the right side gives $H^q\ell(H)^\beta/T\to1$, and comparison at fixed dilates gives the inverse asymptotic. Proposition~\ref{prop:criterion} now gives the asserted cutoff $b=\beta r/q$. Failure at equality implies failure below, including negative $b$. Above the cutoff apply the estimate at a strictly smaller admissible exponent for little $o$.
+
+For an explicit witness at equality put $\Phi(R)=R^{d-1}\ell(R)$ and choose distinct modes up to sign with $\Phi(N_k)x_k\to0$. Choose $T_k=\delta/x_k$ for $j=0$ and $T_k=N_k/x_k$ for $j=1$. In either case $T_k/(N_k^j\Phi(N_k))\to\infty$, so $H_j(T_k)/N_k\to\infty$ by \eqref{eq:dilate}. Pass to a subsequence $(k_n,T_n)$ with $(H_j(T_n)/N_{k_n})^r\ge4^n$.
+
+For $j=0$ sum $2^{-n}N_{k_n}^{-r}\cos(2\pi k_n\cdot y)$. For $j=1$ use the same coefficients with the modulated bump of the preceding section at $(k_n,T_n)$. The series converge in $C^r$ by summable norm bounds. At time $T_n$ only the $n$th summand contributes to coefficient $k_n$ and its modulus is at least $2^{-n}N_{k_n}^{-r}/4$. Multiplication by $H_j(T_n)^r$ proves the desired divergence after any fixed normalization.
+\end{proof}
+
+\newpage
+\section{Boundary checks and limitations}
+\subsection*{Why the two almost-everywhere assertions differ}
+Fix $P\ge1$ as in Theorem~\ref{thm:fixed}. If \eqref{eq:fixed} at one admissible $b$ held on a common full-measure set for every $g$, even with constants depending on $g$, the uniform boundedness principle would give
+\[
+ \sup_{T\ge1} T^P\ell(T)^{-b}E_0(T,v)<\infty
+\]
+there. Indeed the input space of mean-zero $C^r$ functions is Banach, each operator is bounded, and bounded times are harmless. This contradicts Theorem~\ref{thm:uniform} since $P>r/(d-1)$. Thus the dependence of the exceptional set on the observable cannot be removed. In the other direction the witness in \eqref{eq:fail} is consistent with \eqref{eq:fixed} because the two assertions concern different logarithmic exponents.
+
+\subsection*{Why coefficientwise truncation fails at $P=1$}
+The truncated integral in Lemma~\ref{lem:trunc} has a genuine obstruction. Formally set $P=1$ and fix $b>0$. For small $x>0$, choosing $T=\delta/x$ gives
+\[
+ D(x)\gtrsim x^{-1}\ell(1/x)^{-b}.
+\]
+On $[a^{1/2},a^{1/4}]$ and for small $a>0$ the right side times $a$ is below one, with the lower-bound constant fixed. Hence
+\[
+ \int_0^\infty\min(1,aD(x))\dd x
+ \gtrsim a\ell(1/a)^{-b}\int_{a^{1/2}}^{a^{1/4}}\frac{\dd x}{x}
+ \asymp a\ell(1/a)^{1-b}.
+\]
+This rules out the bound in \eqref{eq:trunc} with $P=1$. Section~\ref{sec:critical} bypasses this loss by comparing entire shells.
+
+\subsection*{Weight and support assumptions}
+The rectangular weight on $[0,1]$ has integral one and is smooth in the interior. At $v=(1,\sqrt2)$ and $k=(1,0)$ its multiplier at $T=n+1/2$ has modulus $1/(\pi T)$. Since $|k_1^2-2k_2^2|\ge1$ for every nonzero integer vector, this velocity satisfies $N_k x_k\gtrsim1$. Proposition~\ref{prop:criterion} with $\tau=1$, $\beta=0$ and $r=2$ would give $O(T^{-2})$ for a smooth weight. The zero extension at the endpoints matters.
+
+Similarly the full-line integral in the joint problem cannot simply be replaced by integration over $0\le u\le1$. For $F(t,y)=\zeta'(t)$ with a nonzero bump inside $(0,1)$ the latter integral is $\zeta(U+1)-\zeta(U)$, independent of $T$ despite total cancellation.
+
+\newpage
+\appendix
+\section{A second endpoint construction}\label{app:random}
+We prove \eqref{eq:fail} without invoking \cite{kis,st}. The alternative proof uses disjoint supports to guarantee $C^r$ regularity and only needs large coefficients along a subsequence. It still uses the metric statement \eqref{eq:kem}.
+
+Choose $1/2<a_0<a<P$. For all sufficiently large $n$ select
+\[
+ M_n=\left\lfloor\frac{\lambda 2^{nd}}{n(\log n)^{2a_0}}\right\rfloor
+\]
+dyadic cubes of side $2^{-n}$ in $[0,1)^d$ with pairwise disjoint interiors across all levels. Choose $\lambda>0$ so that $\sum M_n2^{-nd}<1/2$. Induction in increasing order of $n$ works since previously selected cubes occupy an integer number of cells of the current level. Denote their centers by $y_{nj}$. Let $\varphi$ be a smooth real bump supported inside $(-1/2,1/2)^d$ with $|\wh\varphi(\xi)|\ge c>0$ for $\norm\xi_\infty\le2$. A sufficiently concentrated bump of mass one works by continuity and scaling.
+
+Take independent symmetric random signs $\varepsilon_{nj}$. Periodize each summand in
+\[
+ g(y)=\sum_{n,j}\varepsilon_{nj}(\log n)^{-(a-a_0)}2^{-nr}
+             \varphi(2^n(y-y_{nj}))
+\]
+and subtract the mean. Disjoint supports bound the sup norm of every derivative through order $r$ of any finite tail starting at $n$ by $C(\log n)^{-(a-a_0)}$. Thus every realization is in $C^r$.
+
+For $k\in S_n$, write $X=\wh g(k)$ and $b_k=c_n2^{-n(r+d/2)}$ as in Lemma~\ref{lem:majorant}. Independence and the contribution of level $n$ give
+\[
+ \E|X|^2\ge c^2 M_n(\log n)^{-2(a-a_0)}2^{-2n(r+d)}\gtrsim b_k^2.
+\]
+Expansion in signs gives $\E|X|^4\le3(\E|X|^2)^2$ by the three pairings, first for finite sums and then by bounded convergence. Applying Cauchy--Schwarz on $\{|X|^2\ge\E|X|^2/2\}$ gives $\Pr(|X|\ge c' b_k)\ge1/12$ with $c'>0$ independent of $k$.
+
+Fix a velocity with infinitely many modes in the proof of \eqref{eq:fail}. Along those modes, each tail union of successes has probability at least $1/12$. Consequently the event $\limsup |X|/b_k>0$ has positive probability. This last event is unchanged by changing finitely many signs, since that adds a smooth function with coefficients $o(b_k)$. Kolmogorov's zero-one law makes its probability one. The event is jointly measurable by countable operations on the modes satisfying $x_k<\psi(N_k)$. Fubini on bounded velocity cubes, followed by countable exhaustion, selects one realization working for almost every velocity. The lower-bound calculation of Section~5 applies on the resulting subsequences.
+
+\newpage
+\section{Scope of the comparison}
+Table~\ref{tab:claims} separates the three orders of choice. All claims use continuous time and a supremum in the initial angle. The second and third rows impose no restriction $P\ge1$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+Order of choice and input class & Power $a$ & Cutoff $b_*$\\
+\midrule
+Each $g\in C^r$, then almost every $v$ ($P\ge1$) & $(r+d/2)/(d-1)$ & $P-1/2$\\
+Almost every $v$, then the angular $C^r$ unit ball & $r/(d-1)$ & $r/(d-1)$\\
+Almost every $v$, then the joint $C^r$ unit ball & $r/d$ & $r/d$\\
+\bottomrule
+\end{tabularx}
+\caption{The estimate at $T^{-a}\ell(T)^b$ holds precisely for $b>b_*$. In the first row the statement is quantified over every fixed input. Individual special functions may decay much faster.}\label{tab:claims}
+\end{table}
+
+The lower construction of \cite[proof of Theorem 1.5(ii)]{cgm} also uses logarithmically damped Fourier coefficients at a Sobolev endpoint. In our continuous problem we use a single near-zero multiplier and a second logarithm in the metric gauge. The majorant theorem or the disjoint-support construction ensures continuity of all derivatives through order $r$. The case $P<1$ remains outside our upper estimates for a fixed observable.
+
+\subsection*{Draft status and disclosure}
+This preliminary manuscript was prepared with substantial assistance from OpenAI's ChatGPT in developing arguments, searching the literature, checking calculations and drafting the text. The author has yet to complete independent verification. Some arithmetic and geometric lemmas have been checked in Lean. The analytic theorems have not been formally verified or peer reviewed. Historical priority remains unsettled. The two lower-bound constructions share the same metric input.
+
+\begin{thebibliography}{9}\small
+\bibitem{first} Á. Coelho de Alencar Neto.
+\emph{Sharp mixed-regularity estimates for quasiperiodic oscillatory integrals: A finite-differentiability endpoint for Navier--Stokes correction operators}. Manuscript, 2026.
+\bibitem{cgm} L. Colzani, B. Gariboldi and A. Monguzzi.
+\emph{Summability and speed of convergence in an ergodic theorem}.
+\href{https://arxiv.org/abs/2302.14559}{arXiv:2302.14559}.
+\bibitem{hk} M. Hussain and S. Kristensen.
+\emph{Metrical results on systems of small linear forms}.
+\href{https://data.math.au.dk/publications/pp/2012/imf-pp-2012-01.pdf}{Aarhus preprint 2012-01}.
+\bibitem{kem} R. S. Kemble.
+\emph{A Groshev theorem for small linear forms}.
+\href{https://arxiv.org/abs/0706.2577}{arXiv:0706.2577}.
+\bibitem{kis} S. V. Kislyakov.
+\emph{On absolutely divergent Fourier series}. Zap. Nauchn. Sem. POMI 537 (2024), 94--103.
+\href{https://doi.org/10.1007/s10958-026-08189-6}{English translation}.
+\bibitem{st} M. Saucedo and S. Tikhonov.
+\emph{Kahane--Katznelson--de Leeuw theorem and absolute convergence of Fourier series}.
+\href{https://arxiv.org/abs/2503.14133v1}{arXiv:2503.14133v1}.
+\bibitem{tl} Z. Tong and Y. Li.
+\emph{Optimal rates of uniform convergence for weighted Birkhoff averages via almost all rotations}.
+\href{https://arxiv.org/abs/2607.06907}{arXiv:2607.06907}.
+\end{thebibliography}
+\end{document}
