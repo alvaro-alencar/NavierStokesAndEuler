@@ -1,0 +1,35 @@
+name: Proposition 4 arithmetic separation
+on:
+  push:
+    branches: [research/prop4-separation]
+    paths: ['audit/Prop4Separation.lean', 'audit/check_prop4.py', '.github/workflows/prop4-separation.yml']
+permissions:
+  contents: read
+jobs:
+  arithmetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 audit/check_prop4.py
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: 'false'
+          build: 'false'
+          test: 'false'
+          lint: 'false'
+          use-mathlib-cache: 'true'
+      - run: lake build +NavierStokes.TorusInverse
+      - name: Check proofs and axiom dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true audit/Prop4Separation.lean | tee proof.log
+          python3 - <<'PY'
+          import re
+          log=open('proof.log').read()
+          seen=dict(re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log))
+          assert set(seen)=={'ProofAudit.Prop4.'+s for s in ['gap_from_zero','ball_separation','resonance_obstructs']}, seen
+          for axioms in seen.values():
+              assert set(map(str.strip,axioms.split(','))) <= {'propext','Classical.choice','Quot.sound'}
+          PY

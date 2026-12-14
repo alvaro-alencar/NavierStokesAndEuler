@@ -1,0 +1,30 @@
+"""Exact finite diagnostics for the separation lemma. Not a proof."""
+from itertools import product
+from fractions import Fraction as Q
+def w(k):
+    return 1+sum(map(abs,k))
+def sub(k,l):
+    return tuple(x-y for x,y in zip(k,l))
+def phase(v,k):
+    return sum(x*y for x,y in zip(v,k))
+def check():
+    tests=0
+    for v in [(0,0),(1,0),(1,1),(5,7),(7,5),(13,21),(1,-17)]:
+        for R in range(1,5):
+            pts=[k for k in product(range(-2*R,2*R+1),repeat=2) if w(k)<=2*R]
+            diffs={sub(k,l) for k,l in product(pts,repeat=2) if k!=l}
+            c=min(w(d)*abs(phase(v,d)) for d in diffs)
+            if v in [(0,0),(1,0),(1,1)]:
+                assert c==0
+            for k in pts:
+                if k!=(0,0):
+                    assert Q(c,2*R)<=abs(phase(v,k))
+                for l in pts:
+                    if l==k: continue
+                    d=sub(k,l)
+                    assert w(d)<=w(k)+w(l)-1
+                    assert phase(v,d)==phase(v,k)-phase(v,l)
+                    assert Q(c,4*R)<=abs(phase(v,d))
+                    tests+=1
+    print(tests,'ordered pairs checked on finite balls')
+if __name__=='__main__': check()
