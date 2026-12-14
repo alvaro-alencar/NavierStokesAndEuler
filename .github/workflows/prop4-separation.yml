@@ -29,7 +29,7 @@ jobs:
           import re
           log=open('proof.log').read()
           seen=dict(re.findall(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log))
-          assert set(seen)=={'ProofAudit.Prop4.'+s for s in ['gap_from_zero','ball_separation','resonance_obstructs']}, seen
+          assert set(seen)=={'ProofAudit.Prop4.'+s for s in ['gap_from_zero','ball_separation','resonance_obstructs','mode_bound','mode_iff','planar_mode_iff']}, seen
           for axioms in seen.values():
               assert set(map(str.strip,axioms.split(','))) <= {'propext','Classical.choice','Quot.sound'}
           PY

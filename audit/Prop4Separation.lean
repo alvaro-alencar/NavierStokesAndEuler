@@ -54,3 +54,46 @@ theorem resonance_obstructs {v : Plane} {c : ℝ} (hc : 0 < c)
 #print axioms gap_from_zero
 #print axioms resonance_obstructs
 end ProofAudit.Prop4
+
+namespace ProofAudit.Prop4
+
+/-- The arithmetic cost for a single mode. W is its angular size, x the
+absolute phase. This part is independent of the dimension of the lattice. -/
+theorem mode_bound {W x L c : ℝ} {p s : ℕ}
+    (hW : 0 ≤ W) (hx : 0 ≤ x) (hL : 0 ≤ L)
+    (h : c ≤ W ^ s * x ^ p) :
+    c * L ^ p ≤ max W (L * x) ^ (s + p) := by
+  calc
+    _ ≤ (W ^ s * x ^ p) * L ^ p := mul_le_mul_of_nonneg_right h (by positivity)
+    _ = W ^ s * (L * x) ^ p := by rw [mul_pow]; ring
+    _ ≤ max W (L * x) ^ s * max W (L * x) ^ p :=
+      mul_le_mul (pow_le_pow_left₀ hW (le_max_left _ _) _)
+        (pow_le_pow_left₀ (mul_nonneg hL hx) (le_max_right _ _) _)
+        (by positivity) (pow_nonneg (hW.trans (le_max_left _ _)) _)
+    _ = _ := (pow_add _ _ _).symm
+
+theorem mode_iff {W x c : ℝ} (p s : ℕ) (hW : 0 < W) (hx : 0 < x) :
+    (∀ L : ℝ, 0 < L → c * L ^ p ≤ max W (L * x) ^ (s + p)) ↔
+      c ≤ W ^ s * x ^ p := by
+  constructor
+  · intro h
+    have ht := h (W / x) (by positivity)
+    rw [div_mul_cancel₀ _ hx.ne', max_self, div_pow, ← mul_div_assoc,
+        div_le_iff₀ (by positivity : 0 < x ^ p), pow_add] at ht
+    apply le_of_mul_le_mul_right _ (by positivity : 0 < W ^ p)
+    calc
+      _ ≤ _ := ht
+      _ = _ := by ring
+  · intro h L hL
+    exact mode_bound hW.le hx.le hL.le h
+
+/-- Planar exponent, for a nonzero mode of nonzero phase. -/
+theorem planar_mode_iff {W x c : ℝ} (p : ℕ) (hW : 0 < W) (hx : 0 < x) :
+    (∀ L : ℝ, 0 < L → c * L ^ p ≤ max W (L * x) ^ (p + p)) ↔
+      c ≤ (W * x) ^ p := by
+  rw [mul_pow, mode_iff p p hW hx]
+
+#print axioms mode_bound
+#print axioms mode_iff
+#print axioms planar_mode_iff
+end ProofAudit.Prop4
